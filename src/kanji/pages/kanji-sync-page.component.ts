@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import {
@@ -52,6 +53,7 @@ import { MenuButtonComponent } from '../../app/components/nav-drawer/menu-button
 export class KanjiSyncPageComponent implements OnInit, OnDestroy {
   private readonly translate = inject(TranslateService);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   protected readonly srs = inject(KanjiSrsService);
   protected readonly sync = inject(KanjiSyncService);
 
@@ -100,8 +102,15 @@ export class KanjiSyncPageComponent implements OnInit, OnDestroy {
     // Scanning the other device's QR lands here with the code in the fragment.
     // It is offered rather than used: joining a code also pushes this device's
     // schedule to it, which is not something a scanned link should do unasked.
+    //
+    // Once read, the code comes off the address: it is a password, and the
+    // address bar is where history, a shared screenshot and any script that
+    // reads the location would find it.
     this.fragmentChanges = this.route.fragment.subscribe(fragment => {
       const code = syncCodeFromFragment(fragment);
+      if (fragment) {
+        this.location.replaceState(this.location.path(false));
+      }
       if (code && code !== this.sync.code()) {
         this.scanned.set(code);
         this.entered.set(code);
