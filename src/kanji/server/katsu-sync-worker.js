@@ -42,9 +42,16 @@ export default {
     }
 
     if (request.method === 'PUT') {
+      // Turned away on what the request says of itself, before any of it is
+      // read; then measured in bytes once it has been, because that is what
+      // the limit is in and what a header can be wrong about.
+      const tooLarge = () => new Response('Schedule too large', { status: 413, headers: HEADERS });
+      if (Number(request.headers.get('content-length')) > MAX_BYTES) {
+        return tooLarge();
+      }
       const body = await request.text();
-      if (body.length > MAX_BYTES) {
-        return new Response('Schedule too large', { status: 413, headers: HEADERS });
+      if (new TextEncoder().encode(body).length > MAX_BYTES) {
+        return tooLarge();
       }
       // The body is opaque here: this never parses a schedule, it only keeps it.
       await env.SCHEDULES.put(code, body, { expirationTtl: TTL_SECONDS });
