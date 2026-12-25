@@ -8,11 +8,12 @@ $j->getWords();
 
 class JishoScraper
 {
-    protected $baseUrl = 'http://jisho.org/api/v1/search/words';
+    protected $baseUrl = 'https://jisho.org/api/v1/search/words';
     protected $words = [];
     protected $baseRequest = '';
 
     private $currentType;
+    private $level;
 
     function __construct()
     {
@@ -24,7 +25,9 @@ class JishoScraper
         for ($level = 5; $level >= 1; $level--) {
             $dictionary = array_merge_recursive($dictionary, $this->getWordsOfLevel($level));
         }
-        $json = json_encode($dictionary, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        // Not pretty-printed: the app fetches this file, and the indentation
+        // was more than half of it.
+        $json = json_encode($dictionary, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         file_put_contents(__DIR__ . '/../src/assets/data/questions/words.json', $json);
     }
 
