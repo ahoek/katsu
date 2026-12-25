@@ -189,9 +189,9 @@ export class KanjiSyncPageComponent implements OnInit, OnDestroy {
       this.outcome.set(await action());
     } catch (failure) {
       this.error.set(
-        failure instanceof SyncError
-          ? failure.message
-          : this.translate.instant('kanji.sync.failed') as string,
+        this.translate.instant(
+          failure instanceof SyncError ? `kanji.sync.error.${failure.fault}` : 'kanji.sync.failed',
+        ) as string,
       );
     }
   }

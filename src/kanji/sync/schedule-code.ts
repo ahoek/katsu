@@ -46,7 +46,14 @@ const ROW_VALUES = 7;
 
 const MINUTE = 60 * 1000;
 
-export class ScheduleCodeError extends Error {}
+/** Why a schedule could not be read, for a message in the reader's language. */
+export type ScheduleCodeFault = 'not-a-schedule' | 'other-version' | 'damaged';
+
+export class ScheduleCodeError extends Error {
+  constructor(message: string, readonly fault: ScheduleCodeFault) {
+    super(message);
+  }
+}
 
 export async function encodeSchedule(cards: readonly Card[], now = Date.now()): Promise<string> {
   const base = Math.round(now / MINUTE);
@@ -83,15 +90,15 @@ export async function decodeScheduleBase(code: string): Promise<number> {
   try {
     text = new TextDecoder().decode(await inflate(fromBase64url(code.trim())));
   } catch {
-    throw new ScheduleCodeError('This is not a Katsu schedule.');
+    throw new ScheduleCodeError('This is not a Katsu schedule.', 'not-a-schedule');
   }
   const [marker, baseText] = text.split('|');
   if (marker !== MARKER) {
-    throw new ScheduleCodeError('This schedule comes from a different version of Katsu.');
+    throw new ScheduleCodeError('This schedule comes from a different version of Katsu.', 'other-version');
   }
   const base = parseInt(baseText, 36);
   if (!Number.isFinite(base)) {
-    throw new ScheduleCodeError('This schedule is damaged.');
+    throw new ScheduleCodeError('This schedule is damaged.', 'damaged');
   }
   return base * MINUTE;
 }
@@ -101,16 +108,16 @@ export async function decodeSchedule(code: string): Promise<Card[]> {
   try {
     text = new TextDecoder().decode(await inflate(fromBase64url(code.trim())));
   } catch {
-    throw new ScheduleCodeError('This is not a Katsu schedule.');
+    throw new ScheduleCodeError('This is not a Katsu schedule.', 'not-a-schedule');
   }
 
   const [marker, baseText, rowsText] = text.split('|');
   if (marker !== MARKER) {
-    throw new ScheduleCodeError('This schedule comes from a different version of Katsu.');
+    throw new ScheduleCodeError('This schedule comes from a different version of Katsu.', 'other-version');
   }
   const base = parseInt(baseText, 36);
   if (!Number.isFinite(base)) {
-    throw new ScheduleCodeError('This schedule is damaged.');
+    throw new ScheduleCodeError('This schedule is damaged.', 'damaged');
   }
   if (!rowsText) {
     return [];
@@ -120,13 +127,13 @@ export async function decodeSchedule(code: string): Promise<Card[]> {
   return rowsText.split(',').map(row => {
     const values = row.split('.').map(value => parseInt(value, 36));
     if (values.length !== ROW_VALUES || values.some(value => !Number.isFinite(value))) {
-      throw new ScheduleCodeError('This schedule is damaged.');
+      throw new ScheduleCodeError('This schedule is damaged.', 'damaged');
     }
     const [pointDelta, stage, due, reviews, lapses, learnedAt, updatedAt] = values;
     previous += pointDelta;
 
     if (previous < 0x3000 || previous > 0x9fff) {
-      throw new ScheduleCodeError('This schedule is damaged.');
+      throw new ScheduleCodeError('This schedule is damaged.', 'damaged');
     }
     return {
       kanji: String.fromCodePoint(previous),

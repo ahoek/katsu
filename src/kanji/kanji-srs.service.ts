@@ -138,16 +138,32 @@ export class KanjiSrsService {
   private async read(): Promise<void> {
     await this.storageReady;
     const stored = (await this.storage.get(STORAGE_KEY)) as StoredSchedule | null;
-    if (stored?.version === SCHEMA_VERSION) {
-      this.schedule.set(stored.cards);
+    if (stored?.version === SCHEMA_VERSION && stored.cards && typeof stored.cards === 'object') {
+      // Folded under whatever is already here rather than set over it: a
+      // review or a sync that got in before the read came back is newer than
+      // what the read brings, and used to be wiped out by it.
+      this.schedule.update(early => ({ ...stored.cards, ...early }));
     }
     this.clock.set(Date.now());
     // Without this, Safari may drop the schedule after a week of not visiting.
     navigator.storage?.persist?.().catch(() => undefined);
   }
 
+  /**
+   * Every write waits for the read. One that went ahead of it would put a
+   * schedule of one card over the stored schedule of hundreds, and the read
+   * would then come back with the one.
+   */
   private write(): void {
-    const stored: StoredSchedule = { version: SCHEMA_VERSION, cards: this.schedule() };
-    this.storageReady.then(() => this.storage.set(STORAGE_KEY, stored));
+    this.load()
+      .then(() => {
+        const stored: StoredSchedule = { version: SCHEMA_VERSION, cards: this.schedule() };
+        return this.storage.set(STORAGE_KEY, stored);
+      })
+      .catch(error => {
+        // A full or refused store. The schedule in memory is still right and
+        // the next write tries again; this is so the failure can be found.
+        console.error('Katsu could not save the kanji schedule', error);
+      });
   }
 }
