@@ -109,7 +109,9 @@ export class KanjiSyncPageComponent implements OnInit, OnDestroy {
     this.fragmentChanges = this.route.fragment.subscribe(fragment => {
       const code = syncCodeFromFragment(fragment);
       if (fragment) {
-        this.location.replaceState(this.location.path(false));
+        // With the slash the site's addresses end in, which Location drops.
+        const path = this.location.path(false);
+        this.location.replaceState(/[/?]/.test(path.slice(-1)) || path.includes('?') ? path : `${path}/`);
       }
       if (code && code !== this.sync.code()) {
         this.scanned.set(code);
