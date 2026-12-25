@@ -1,0 +1,21 @@
+# Weekly, and grouped: one pull request for npm and one for the workflow's
+# actions, rather than one per package. Each is built, linted and tested by
+# the deploy workflow before anything is merged.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

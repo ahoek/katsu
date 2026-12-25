@@ -10,6 +10,9 @@
     "url": "https://github.com/ahoek/katsu.git"
   },
   "private": true,
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
