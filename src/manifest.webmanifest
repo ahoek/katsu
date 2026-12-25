@@ -1,6 +1,7 @@
 {
   "name": "Katsu",
   "short_name": "Katsu",
+  "id": "/",
   "theme_color": "#ebebec",
   "background_color": "#ebebec",
   "display": "standalone",

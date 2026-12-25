@@ -85,7 +85,7 @@ export class AppComponent {
     // relative to the code (e.g. a service worker mid-update).
     this.translate.setTranslation('en', en);
     this.translate.setTranslation('nl', nl);
-    this.translate.addLangs(['en', 'nl', 'ja']);
+    this.translate.addLangs(['en', 'nl']);
 
     const browserLang = (navigator.language || 'en').split('-')[0];
     this.translate.use(['en', 'nl'].includes(browserLang) ? browserLang : 'en');

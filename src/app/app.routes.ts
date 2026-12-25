@@ -41,4 +41,11 @@ export const routes: Routes = [
     title: 'title.summary',
     loadComponent: () => import('./summary/summary-page.component').then(m => m.SummaryPageComponent),
   },
+  {
+    // An address that is no page. GitHub Pages answers it with 404.html, which
+    // boots the app on whatever was typed; without this the router throws and
+    // leaves the screen empty, and home is a better answer than nothing.
+    path: '**',
+    redirectTo: 'home',
+  },
 ];

@@ -11,7 +11,7 @@
  */
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-/** Four groups of four: 20 characters of base 32, so 100 bits of guesswork. */
+/** Four groups of five: 20 characters of base 32, so 100 bits of guesswork. */
 const GROUPS = 4;
 const GROUP_LENGTH = 5;
 

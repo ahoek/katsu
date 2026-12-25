@@ -28,8 +28,8 @@ export class SpeechService {
   }
 
   say(text: string) {
+    // No voice chosen is the ordinary case, not something to report.
     if (!this.voice || !this.synth) {
-      console.warn('No speech available');
       return;
     }
     const utterThis = new SpeechSynthesisUtterance(text);
