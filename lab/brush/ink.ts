@@ -81,11 +81,27 @@ export interface Box {
 /** What one stroke has left on the paper, before the paper has its say. */
 export class InkLayer {
   readonly soak: Float32Array;
+  private readonly near: number;
   readonly box: Box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
 
   /** `scale` is pixels per kanji unit. */
   constructor(readonly size: number, readonly scale: number) {
     this.soak = new Float32Array(size * size);
+    this.near = Math.max(1, Math.round(scale * 0.26));
+  }
+
+  /** Wet ink pulls its own edge straight, so it is read a little smoothed. */
+  pulled(at: number): number {
+    const { soak, size, near } = this;
+    const a = at - near;
+    const b = at + near;
+    const c = at - near * size;
+    const d = at + near * size;
+    if (c < near || d >= soak.length - near) {
+      return soak[at];
+    }
+    return soak[at] * 0.28 + (soak[a] + soak[b] + soak[c] + soak[d]) * 0.11
+      + (soak[c - near] + soak[c + near] + soak[d - near] + soak[d + near]) * 0.07;
   }
 
   clear(): void {
@@ -144,7 +160,7 @@ export class InkLayer {
           continue;
         }
         const a = hair.along[i];
-        const sway = (noise(n * 0.045 + i * 3.1, i * 0.7, 91) - 0.5) * 0.11 * hair.stray[i];
+        const sway = (noise(n * (0.045 + 0.4 * rest) + i * 3.1, i * 0.7, 91) - 0.5) * (0.11 * hair.stray[i] + 0.1 * rest);
         const along = (a + sway * 0.6) * length;
         const across = (hair.across[i] + sway) * half;
         const x = (tipX + cos * along - sin * across) * scale;
@@ -174,10 +190,10 @@ export class InkLayer {
             }
           }
         }
-        if (x0 < box.x0) box.x0 = x0;
-        if (y0 < box.y0) box.y0 = y0;
-        if (x1 > box.x1) box.x1 = x1;
-        if (y1 > box.y1) box.y1 = y1;
+        if (x0 - this.near < box.x0) box.x0 = x0 - this.near;
+        if (y0 - this.near < box.y0) box.y0 = y0 - this.near;
+        if (x1 + this.near > box.x1) box.x1 = x1 + this.near;
+        if (y1 + this.near > box.y1) box.y1 = y1 + this.near;
       }
     }
   }
@@ -258,7 +274,7 @@ export class Sheet {
     for (let y = Math.max(0, box.y0); y <= Math.min(size - 1, box.y1); y++) {
       for (let x = Math.max(0, box.x0); x <= Math.min(size - 1, box.x1); x++) {
         const at = y * size + x;
-        const soak = layer.soak[at];
+        const soak = layer.pulled(at);
         if (soak > 0.02) {
           put(at, coverOf(soak, this.paper.tooth[at]), depthOf(soak));
         }
@@ -278,7 +294,7 @@ export class Sheet {
         const at = y * size + x;
         let cover = this.cover[at];
         let depth = this.depth[at];
-        const soak = wet ? wet.soak[at] : 0;
+        const soak = wet ? wet.pulled(at) : 0;
         if (soak > 0.02) {
           cover = 1 - (1 - cover) * (1 - coverOf(soak, tooth[at]));
           depth = Math.min(1.4, depth + depthOf(soak));

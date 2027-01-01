@@ -107,8 +107,29 @@ function cornersOf(points: readonly Point[], width: number): Corner[] {
   return corners;
 }
 
+/** A hook can also be rounded into, as in 九: where the line last leaves its final heading. */
+function lateBend(points: readonly Point[], width: number): Corner | undefined {
+  const n = points.length - 1;
+  const r = Math.round(1.2 / STEP);
+  const final = degrees(points[Math.max(0, n - r * 2)], points[n]);
+  for (let i = n - r; i > r && (n - i) * STEP < width * 2.4; i--) {
+    const angle = Math.abs(turn(degrees(points[i - r], points[i]), final));
+    if (angle > 62) {
+      return { s: i * STEP, angle };
+    }
+  }
+  return undefined;
+}
+
 function endingOf(type: string | undefined, points: readonly Point[], corners: Corner[], length: number, width: number): Ending {
   const symbol = [...(type ?? '')].find(c => c in ENDINGS || '㇐㇑㇕㇗㇄㇅㇍㇎㇘㇞㇜'.includes(c));
+  if (symbol && ENDINGS[symbol] === 'hook') {
+    const bend = lateBend(points, width);
+    const known = corners[corners.length - 1];
+    if (bend && !(known && known.angle > 60 && Math.abs(known.s - bend.s) < width * 1.2)) {
+      corners.push(bend);
+    }
+  }
   const last = corners[corners.length - 1];
   const hooked = last && length - last.s < Math.max(width * 2, 17) && last.angle > 60;
   if (symbol) {
@@ -233,11 +254,21 @@ function carryThrough(points: Point[], ending: Ending, corners: Corner[], w: num
   let from: number;
   let to: Point;
   let pull: number;
+  if (ending === 'dot') {
+    // Some dots curl back at the end in the skeleton; a 点 just lies down.
+    let far = points.length - 1;
+    points.forEach((point, i) => {
+      if (distance(points[0], point) > distance(points[0], points[far])) {
+        far = i;
+      }
+    });
+    return points.slice(0, Math.max(3, far + 1));
+  }
   if (ending === 'hook') {
     from = Math.round(corners[corners.length - 1].s / STEP);
     const corner = points[from];
     const reach = distance(corner, end);
-    const long = clamp(reach, w * 1.45, w * 2.1) / Math.max(0.5, reach);
+    const long = clamp(reach, w * 1.6, w * 2.1) / Math.max(0.5, reach);
     to = { x: corner.x + (end.x - corner.x) * long, y: corner.y + (end.y - corner.y) * long };
     pull = 0.12;
   } else if (ending === 'foot') {
@@ -395,9 +426,12 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
     }
     case 'hook': {
       const from = hookFrom!;
+      // The tip trails the flick, whichever way that goes, or it ends blunt.
+      const flick = (headingAt((from + tail) / 2 + w * 0.2) + 360) % 180;
+      const lean = 48 + (flick - 48) * 0.62;
       keys.push({ s: from, press: 1.04, lean: 48, anchor: 0.55, speed: 20 });
-      keys.push({ s: from + (tail - from) * 0.4, press: 0.68, lean: 46, anchor: 0.5, speed: 60 });
-      keys.push({ s: tail, press: 0.03, lean: 50, anchor: 0.45, speed: 190 });
+      keys.push({ s: from + (tail - from) * 0.4, press: 0.68, lean, anchor: 0.5, speed: 60 });
+      keys.push({ s: tail, press: 0.03, lean, anchor: 0.45, speed: 190 });
       break;
     }
     case 'dot': {
@@ -428,7 +462,7 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
 
   // The brush lies down in place: pressure arriving before the hand moves on.
   const first = poses[0];
-  const landing = opening === 'light' || opening === 'dot' ? 4 : 9;
+  const landing = opening === 'light' || opening === 'dot' ? 6 : 18;
   const down: Pose[] = [];
   for (let i = 1; i < landing; i++) {
     const t = i / landing;
@@ -440,7 +474,7 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       x: first.x - Math.cos(radians) * back,
       y: first.y - Math.sin(radians) * back,
       press: first.press * t,
-      dwell: 0.006,
+      dwell: opening === 'light' ? 0.004 : 0.008,
     });
   }
   return [...down, ...poses];
