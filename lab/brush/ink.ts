@@ -2,8 +2,8 @@ import type { Pose } from './gesture';
 import { noise, random } from './noise';
 
 /** Size of the footprint of a brush pressed to 1, against the stroke width. */
-export const FOOT_LENGTH = 1.22;
-export const FOOT_WIDTH = 0.84;
+export const FOOT_LENGTH = 1.5;
+export const FOOT_WIDTH = 1.04;
 
 const BRISTLES = 460;
 
@@ -304,5 +304,5 @@ function coverOf(soak: number, tooth: number): number {
 }
 
 function depthOf(soak: number): number {
-  return 1 - Math.exp(-soak * 0.62);
+  return 1 - Math.exp(-soak * 1.05);
 }

@@ -32,7 +32,7 @@ export function writeStroke(
   index: number, strokes: number, hand: Hand, seed: number,
 ): Pose[] {
   const width = brushWidth(strokes) * hand.weight;
-  const poses = posesOf(line, { type, width });
+  const poses = posesOf(line, { type, width, seed: seed + index });
   layer.clear();
   layer.draw(poses, width, wetness(index, hand), seed + index);
   sheet.absorb(layer);

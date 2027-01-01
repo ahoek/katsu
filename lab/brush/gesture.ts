@@ -1,4 +1,5 @@
 import { Point, distance, polylineLength, resample } from '../../src/kanji/stroke/geometry';
+import { noise } from './noise';
 
 /**
  * From the line of a stroke to what the hand does along it: where the brush
@@ -26,6 +27,8 @@ export interface GestureOptions {
   width: number;
   /** The stroke is still being written, so it has no ending yet. */
   open?: boolean;
+  /** Makes this stroke its own; the same seed is the same hand. */
+  seed?: number;
   /** Expected full length, which is what an open stroke paces itself by. */
   expected?: number;
 }
@@ -191,6 +194,33 @@ function keyAt(keys: readonly Key[], s: number, field: keyof Key): number {
   return keys[keys.length - 1][field];
 }
 
+/**
+ * A level stroke is drawn in one pull from the arm. What the skeleton or a
+ * fingertip bends a little between its ends, the brush mostly does not.
+ */
+function straighten(points: Point[], corners: Corner[], w: number): Point[] {
+  const marks = [0, ...corners.map(corner => Math.round(corner.s / STEP)), points.length - 1];
+  const out = [...points];
+  for (let m = 1; m < marks.length; m++) {
+    const from = marks[m - 1];
+    const to = marks[m];
+    const a = points[from];
+    const b = points[to];
+    const span = distance(a, b);
+    if (span < w * 0.8 || Math.abs(b.y - a.y) > Math.abs(b.x - a.x) * 0.42 || b.x < a.x) {
+      continue;
+    }
+    const nx = -(b.y - a.y) / span;
+    const ny = (b.x - a.x) / span;
+    const off = points.slice(from, to + 1).map(p => (p.x - a.x) * nx + (p.y - a.y) * ny);
+    const keep = Math.max(...off.map(Math.abs)) < w * 0.42 ? 0.35 : 1;
+    off.forEach((d, i) => {
+      out[from + i] = { x: points[from + i].x - nx * d * (1 - keep), y: points[from + i].y - ny * d * (1 - keep) };
+    });
+  }
+  return out;
+}
+
 /** Where the foot of a 磔 turns to leave, measured back from its end. */
 const kneeOf = (length: number, w: number) => Math.max(length - w * 1.75, length * 0.62);
 
@@ -254,6 +284,7 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
   let points = steady(resample(line, count), 0.9);
   const corners = cornersOf(points, w);
   const ending = endingOf(type, points, corners, (points.length - 1) * STEP, w);
+  points = straighten(points, corners, w);
   if (!open) {
     points = carryThrough(points, ending, corners, w);
   }
@@ -341,7 +372,7 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       break;
     case 'stop': {
       const level = Math.abs(Math.sin(headingAt(length - w * 0.5) * Math.PI / 180)) < 0.5;
-      keys.push({ s: tail, press: last.press * (level ? 1.18 : 1.02), lean: 50, anchor: level ? edge(last, last.press * 1.18) : 0.6, speed: 20 });
+      keys.push({ s: tail, press: last.press * (level ? 1.18 : 1.05), lean: level ? 50 : last.lean + 3, anchor: level ? edge(last, last.press * 1.18) : 0.5, speed: 20 });
       break;
     }
     case 'sweep': {
@@ -356,7 +387,7 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
     case 'foot': {
       const knee = kneeOf(tail, w);
       keys.push({ s: knee * 0.45, press: 0.66, lean: 62, anchor: 0.38, speed: pace * 0.9 });
-      keys.push({ s: knee, press: 1.2, lean: 76, anchor: 0.34, speed: 36 });
+      keys.push({ s: knee, press: 1.24, lean: 76, anchor: 0.34, speed: 36 });
       keys.push({ s: knee + (tail - knee) * 0.5, press: 0.78, lean: 76, anchor: 0.3, speed: 70 });
       keys.push({ s: tail, press: 0.03, lean: 74, anchor: 0.25, speed: pace * 2 });
       break;
@@ -378,12 +409,16 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
 
   keys.sort((a, b) => a.s - b.s);
 
+  const seed = options.seed ?? 1;
   const poses: Pose[] = points.map((point, i) => {
     const s = i * STEP;
+    // Breath and pulse: slow, small, and never twice the same.
+    const breath = noise(s * 0.085, 3.5, seed) - 0.5 + (noise(s * 0.31, 7.5, seed) - 0.5) * 0.4;
+    const drift = w * 0.045;
     return {
-      x: point.x,
-      y: point.y,
-      press: Math.max(0, keyAt(keys, s, 'press')),
+      x: point.x + (noise(s * 0.07, 11.5, seed) - 0.5) * drift,
+      y: point.y + (noise(s * 0.07, 17.5, seed) - 0.5) * drift,
+      press: Math.max(0, keyAt(keys, s, 'press')) * (1 + breath * 0.11),
       lean: keyAt(keys, s, 'lean'),
       anchor: keyAt(keys, s, 'anchor'),
       dwell: STEP / Math.max(8, keyAt(keys, s, 'speed')),
