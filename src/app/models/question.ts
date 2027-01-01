@@ -96,6 +96,15 @@ export class Question {
   }
 
   /**
+   * The word as it is put to the user: a na-adjective with its な, unless the
+   * conjugated form is what is given
+   */
+  asked(): JapaneseWord {
+    const na = this.isOfType('na-adjective') && !this.reversed ? 'な' : '';
+    return { word: (this.word ?? this.reading) + na, reading: this.reading + na };
+  }
+
+  /**
    * Translation keys of the attributes that make up this question type,
    * in display order: form, speech level, polarity, tense.
    */

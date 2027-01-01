@@ -66,6 +66,16 @@ describe('ReviewPageComponent', () => {
     expect(text('.actions__skip')).toBeUndefined();
   });
 
+  it('keeps asking the open question the way it was made when Reverse is switched', async () => {
+    await load();
+    expect(text('.prompt p')).toContain('review.prompt');
+
+    settings.reverse = true;
+    fixture.detectChanges();
+
+    expect(text('.prompt p')).not.toContain('review.prompt-reverse');
+  });
+
   it('opens the settings when there is nothing to ask, and starts once there is', async () => {
     settings.normal = false;
     settings.store();

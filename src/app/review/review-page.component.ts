@@ -190,7 +190,8 @@ export class ReviewPageComponent implements OnInit {
     if (!question?.type) {
       return { lead: '', asked: '' };
     }
-    if (this.settings.reverse) {
+    // The question's own direction: the setting may have changed since
+    if (question.reversed) {
       return { lead: '', asked: this.translate.instant('review.prompt-reverse') as string };
     }
     const asked = question.attributeTranslationKeys()
@@ -226,7 +227,7 @@ export class ReviewPageComponent implements OnInit {
     const from = { word: exampleQuestion.word as string, reading: exampleQuestion.reading as string };
     const answer = exampleQuestion.answers[0];
     const to = { word: answer.word ?? answer.reading, reading: answer.reading };
-    return this.settings.reverse ? { from: to, to: from } : { from, to };
+    return question.reversed ? { from: to, to: from } : { from, to };
   }
 
   nextQuestion() {
@@ -317,19 +318,7 @@ export class ReviewPageComponent implements OnInit {
       return { word: '', reading: '' };
     }
 
-    const na = this.getNa(question);
-    return {
-      word: (question.word ?? question.reading) + na,
-      reading: question.reading + na,
-    };
-  }
-
-  // Get な if this is a na-adjective
-  public getNa(question: Question): string {
-    if (question.isOfType('na-adjective') && !this.settings.reverse) {
-      return 'な';
-    }
-    return '';
+    return question.asked();
   }
 
 }
