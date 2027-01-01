@@ -30,3 +30,6 @@
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# The brush lab builds itself a page and a renderer
+/lab/*/dist/
