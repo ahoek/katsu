@@ -46,10 +46,10 @@
   gap: 6px;
   min-width: 52px;
   min-height: 40px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--ion-color-medium);
-  background: transparent;
+  padding: 4px 11px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ion-color-medium) 12%, transparent);
   color: var(--ion-text-color);
   font-size: .95rem;
   font-family: inherit;
@@ -59,7 +59,7 @@
 
   @media (hover: hover) {
     &:hover:not([disabled]) {
-      border-color: var(--ion-color-primary);
+      border-color: color-mix(in srgb, var(--app-color-link) 50%, transparent);
     }
   }
 
@@ -73,10 +73,17 @@
     cursor: default;
   }
 
-  &--selected {
-    border-color: var(--ion-color-primary-shade);
-    background: var(--ion-color-primary-shade);
-    color: var(--ion-color-primary-contrast);
+  // Tinted rather than filled: solid green is for the button that starts
+  &--selected,
+  &--selected:hover:not([disabled]) {
+    border-color: var(--app-color-link);
+    background: color-mix(in srgb, var(--app-color-link) 16%, transparent);
+  }
+
+  &__glyph,
+  &__icon {
+    flex-shrink: 0;
+    color: var(--app-color-link);
   }
 
   &__glyph {
@@ -85,11 +92,5 @@
 
   &__icon {
     font-size: 1.1em;
-    flex-shrink: 0;
-  }
-
-  &:not(.chip--selected) &__glyph,
-  &:not(.chip--selected) &__icon {
-    opacity: .75;
   }
 }
