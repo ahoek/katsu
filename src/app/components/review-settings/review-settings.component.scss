@@ -1,51 +1,74 @@
 :host {
   display: block;
-  padding: 8px 16px 16px;
 }
 
-.settings-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 4px 24px;
+.card {
+  padding: 4px 16px 16px;
+
+  &.frosted-card + & {
+    margin-top: 16px;
+  }
 }
 
-.settings-group--wide {
-  grid-column: 1 / -1;
-}
+.group {
+  // The same small caps the options page and the kanji home use
+  &__title {
+    margin: 12px 0 10px;
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--ion-color-medium);
+  }
 
-.settings-group__title {
-  margin: 14px 0 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--ion-color-medium);
+  & + & {
+    margin-top: 20px;
+  }
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+
+  // One of five, so one row at every width
+  &--level {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
 }
 
 .chip {
   appearance: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
-  padding: 8px 14px;
+  min-height: 44px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--ion-color-medium);
-  background: color-mix(in srgb, var(--app-color-surface) 90%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: var(--ion-text-color, #000);
+  background: transparent;
+  color: var(--ion-text-color);
   font-size: .95rem;
   font-family: inherit;
   line-height: 1.3;
   cursor: pointer;
   transition: background-color 150ms ease-in-out, border-color 150ms ease-in-out;
 
-  &:hover:not([disabled]) {
-    border-color: var(--ion-color-primary);
+  .chips--level & {
+    padding-inline: 0;
+  }
+
+  @media (hover: hover) {
+    &:hover:not([disabled]) {
+      border-color: var(--ion-color-primary);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-color-link);
+    outline-offset: 2px;
   }
 
   &[disabled] {
@@ -57,27 +80,19 @@
     border-color: var(--ion-color-primary-shade);
     background: var(--ion-color-primary-shade);
     color: var(--ion-color-primary-contrast);
-
-    .chip__glyph,
-    .chip__icon {
-      opacity: 1;
-    }
   }
 
-  &--level {
-    min-width: 52px;
-    justify-content: center;
+  &__glyph {
+    white-space: nowrap;
   }
-}
 
-.chip__glyph {
-  font-size: .8em;
-  opacity: .75;
-  white-space: nowrap;
-}
+  &__icon {
+    font-size: 1.1em;
+    flex-shrink: 0;
+  }
 
-.chip__icon {
-  font-size: 1.1em;
-  opacity: .75;
-  flex-shrink: 0;
+  &:not(.chip--selected) &__glyph,
+  &:not(.chip--selected) &__icon {
+    opacity: .75;
+  }
 }

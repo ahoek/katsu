@@ -8,19 +8,21 @@
 </ion-header>
 
 <ion-content class="patterned" [fullscreen]="true">
-  <h2 class="page-heading">{{'setting.title'|translate}}</h2>
-  <app-review-settings></app-review-settings>
-  <app-credit></app-credit>
-</ion-content>
+  <div class="setup">
+    <app-review-settings [onCanvas]="true"></app-review-settings>
+    <app-credit></app-credit>
+  </div>
 
-<ion-footer class="app-footer">
-  <p class="session-summary" role="status">{{ summary }}</p>
-  <ion-button
-    (click)="startReview()"
-    [disabled]="!settings.hasQuestions"
-    size="large"
-    class="start-review"
-  >
-    {{'home.start'|translate}}
-  </ion-button>
-</ion-footer>
+  <div slot="fixed" class="action-bar">
+    <p class="session-summary" role="status">{{ summary }}</p>
+    <ion-button
+      expand="block"
+      class="flow-cta"
+      (click)="startReview()"
+      [disabled]="!settings.hasQuestions"
+    >
+      {{'home.start'|translate}}
+      <ion-icon slot="end" name="arrow-forward"></ion-icon>
+    </ion-button>
+  </div>
+</ion-content>

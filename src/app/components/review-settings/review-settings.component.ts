@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { IonIcon } from '@ionic/angular/standalone';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -15,6 +15,12 @@ interface Chip {
   note?: string;
 }
 
+interface Group {
+  title: string;
+  /** Left out for the level: one of five, where the rest is any number of chips */
+  chips?: Chip[];
+}
+
 /**
  * Chip-based selection of what to practise, shared by the home page and
  * the in-session settings modal on the review page. Changes are stored
@@ -28,6 +34,9 @@ interface Chip {
 })
 export class ReviewSettingsComponent {
   settings = inject(SettingsService);
+
+  /** Straight on the patterned canvas, so the groups need cards under them */
+  @Input() onCanvas = false;
 
   readonly forms: Chip[] = [
     { key: 'normal', glyph: '〜', label: 'setting.form.normal' },
@@ -65,6 +74,18 @@ export class ReviewSettingsComponent {
   ];
 
   readonly levels = ['n5', 'n4', 'n3', 'n2', 'n1'];
+
+  /** Level first: it decides the words, and is what a newcomer knows to pick. */
+  readonly cards: Group[][] = [
+    [{ title: 'setting.group-title.jlpt-level' }],
+    [{ title: 'setting.group-title.form', chips: this.forms }],
+    [
+      { title: 'setting.group-title.part-of-speech', chips: this.wordTypes },
+      { title: 'setting.group-title.speech-level', chips: this.speechLevels },
+      { title: 'setting.group-title.tense', chips: this.tenses },
+      { title: 'setting.group-title.positive/negative', chips: this.polarities },
+    ],
+  ];
 
   isOn(key: ToggleKey): boolean {
     return this.settings[key] && this.settings.isAvailable(key);

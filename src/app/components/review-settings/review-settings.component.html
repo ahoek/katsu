@@ -1,111 +1,41 @@
-<div class="settings-groups">
-  <section class="settings-group settings-group--wide" role="group" [attr.aria-label]="'setting.group-title.form'|translate">
-    <h2 class="settings-group__title">{{'setting.group-title.form'|translate}}</h2>
-    <div class="chips">
-      @for (chip of forms; track chip.key) {
-        <button
-          type="button"
-          class="chip"
-          [class.chip--selected]="isOn(chip.key)"
-          [attr.aria-pressed]="isOn(chip.key)"
-          [disabled]="isDisabled(chip)"
-          [attr.title]="chip.note ? (chip.note|translate) : null"
-          (click)="toggle(chip.key)"
-        >
-          <span class="chip__glyph" lang="ja" aria-hidden="true">{{chip.glyph}}</span>
-          {{chip.label|translate}}
-        </button>
-      }
-    </div>
-  </section>
-
-  <section class="settings-group" role="group" [attr.aria-label]="'setting.group-title.part-of-speech'|translate">
-    <h2 class="settings-group__title">{{'setting.group-title.part-of-speech'|translate}}</h2>
-    <div class="chips">
-      @for (chip of wordTypes; track chip.key) {
-        <button
-          type="button"
-          class="chip"
-          [class.chip--selected]="isOn(chip.key)"
-          [attr.aria-pressed]="isOn(chip.key)"
-          (click)="toggle(chip.key)"
-        >
-          <span class="chip__glyph" lang="ja" aria-hidden="true">{{chip.glyph}}</span>
-          {{chip.label|translate}}
-        </button>
-      }
-    </div>
-  </section>
-
-  <section class="settings-group" role="group" [attr.aria-label]="'setting.group-title.speech-level'|translate">
-    <h2 class="settings-group__title">{{'setting.group-title.speech-level'|translate}}</h2>
-    <div class="chips">
-      @for (chip of speechLevels; track chip.key) {
-        <button
-          type="button"
-          class="chip"
-          [class.chip--selected]="isOn(chip.key)"
-          [attr.aria-pressed]="isOn(chip.key)"
-          (click)="toggle(chip.key)"
-        >
-          <ion-icon class="chip__icon" [name]="chip.icon" aria-hidden="true"></ion-icon>
-          {{chip.label|translate}}
-        </button>
-      }
-    </div>
-  </section>
-
-  <section class="settings-group" role="group" [attr.aria-label]="'setting.group-title.tense'|translate">
-    <h2 class="settings-group__title">{{'setting.group-title.tense'|translate}}</h2>
-    <div class="chips">
-      @for (chip of tenses; track chip.key) {
-        <button
-          type="button"
-          class="chip"
-          [class.chip--selected]="isOn(chip.key)"
-          [attr.aria-pressed]="isOn(chip.key)"
-          [attr.title]="chip.note ? (chip.note|translate) : null"
-          (click)="toggle(chip.key)"
-        >
-          <ion-icon class="chip__icon" [name]="chip.icon" aria-hidden="true"></ion-icon>
-          {{chip.label|translate}}
-        </button>
-      }
-    </div>
-  </section>
-
-  <section class="settings-group" role="group" [attr.aria-label]="'setting.group-title.positive/negative'|translate">
-    <h2 class="settings-group__title">{{'setting.group-title.positive/negative'|translate}}</h2>
-    <div class="chips">
-      @for (chip of polarities; track chip.key) {
-        <button
-          type="button"
-          class="chip"
-          [class.chip--selected]="isOn(chip.key)"
-          [attr.aria-pressed]="isOn(chip.key)"
-          (click)="toggle(chip.key)"
-        >
-          <span class="chip__glyph" lang="ja" aria-hidden="true">{{chip.glyph}}</span>
-          {{chip.label|translate}}
-        </button>
-      }
-    </div>
-  </section>
-
-  <section class="settings-group" role="group" [attr.aria-label]="'setting.group-title.jlpt-level'|translate">
-    <h2 class="settings-group__title">{{'setting.group-title.jlpt-level'|translate}}</h2>
-    <div class="chips">
-      @for (level of levels; track level) {
-        <button
-          type="button"
-          class="chip chip--level"
-          [class.chip--selected]="settings.jlptLevel === level"
-          [attr.aria-pressed]="settings.jlptLevel === level"
-          (click)="setLevel(level)"
-        >
-          {{level.toUpperCase()}}
-        </button>
-      }
-    </div>
-  </section>
-</div>
+@for (card of cards; track $index) {
+  <div class="card" [class.frosted-card]="onCanvas">
+    @for (group of card; track group.title) {
+      <section class="group" role="group" [attr.aria-label]="group.title|translate">
+        <h2 class="group__title">{{group.title|translate}}</h2>
+        <div class="chips" [class.chips--level]="!group.chips">
+          @for (chip of group.chips; track chip.key) {
+            <button
+              type="button"
+              class="chip"
+              [class.chip--selected]="isOn(chip.key)"
+              [attr.aria-pressed]="isOn(chip.key)"
+              [disabled]="isDisabled(chip)"
+              [attr.title]="chip.note ? (chip.note|translate) : null"
+              (click)="toggle(chip.key)"
+            >
+              @if (chip.glyph) {
+                <span class="chip__glyph" lang="ja" aria-hidden="true">{{chip.glyph}}</span>
+              } @else {
+                <ion-icon class="chip__icon" [name]="chip.icon" aria-hidden="true"></ion-icon>
+              }
+              {{chip.label|translate}}
+            </button>
+          } @empty {
+            @for (level of levels; track level) {
+              <button
+                type="button"
+                class="chip"
+                [class.chip--selected]="settings.jlptLevel === level"
+                [attr.aria-pressed]="settings.jlptLevel === level"
+                (click)="setLevel(level)"
+              >
+                {{level.toUpperCase()}}
+              </button>
+            }
+          }
+        </div>
+      </section>
+    }
+  </div>
+}
