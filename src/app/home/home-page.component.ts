@@ -42,6 +42,20 @@ export class HomePageComponent implements OnInit {
   speech = inject(SpeechService);
   settings = inject(SettingsService);
 
+  /**
+   * Session summary shown above the start button, e.g. "N3 · 2 forms", or
+   * what is still missing when there is nothing to start
+   */
+  get summary(): string {
+    const s = this.settings;
+    if (!s.hasQuestions) {
+      return this.translate.instant('setting.incomplete') as string;
+    }
+    const formCount = s.activeFormCount;
+    const forms = this.translate.instant(formCount === 1 ? 'home.summary.form' : 'home.summary.forms');
+    return `${s.jlptLevel.toUpperCase()} · ${formCount} ${forms}`;
+  }
+
   async ngOnInit() {
     // Default settings
     await this.settings.userSettings();

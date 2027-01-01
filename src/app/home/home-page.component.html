@@ -12,7 +12,7 @@
     <app-review-settings class="setup" [onCanvas]="true"></app-review-settings>
 
     <div class="action-bar action-bar--flow">
-      <p class="missing" role="status">{{ settings.hasQuestions ? '' : ('setting.incomplete'|translate) }}</p>
+      <p class="session-summary" role="status">{{ summary }}</p>
       <ion-button
         expand="block"
         class="flow-cta"
