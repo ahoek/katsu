@@ -128,11 +128,13 @@ export class InkLayer {
       // What a fast, light or spent brush does is open up into its hairs: 飛白.
       run = n * 0.16;
       const dry = Math.min(1, Math.max(0,
-        (speed - 95) / 190 + (1 - wet) * 0.9 + run * 0.0022 + Math.max(0, 0.45 - pose.press) * 0.5 - 0.06));
+        (speed - 118) / 210 + (1 - wet) * 0.9 + run * 0.0013 + Math.max(0, 0.45 - pose.press) * 0.5 - 0.06));
       const dx = step > 0 ? (pose.x - before.x) / step : 1;
       const dy0 = step > 0 ? (pose.y - before.y) / step : 0;
 
-      const radius = (0.3 + 0.16 * Math.min(1, pose.press)) * scale * Math.sqrt(width / 9);
+      // Where the brush rests, the ink closes over its hairs.
+      const rest = Math.max(0, 1 - speed / 42);
+      const radius = (0.3 + 0.16 * Math.min(1, pose.press) + 0.2 * rest) * scale * Math.sqrt(width / 9);
       const reach = 1 / (radius * radius);
       const share = dose * length * half * 2 * 0.72 * scale * scale / (BRISTLES / 2) * reach * 0.95;
 
@@ -213,13 +215,14 @@ export class Paper {
       for (let x = 0; x < size; x++) {
         const u = x / scale;
         const v = y / scale;
-        const fine = noise(u * 4.6, v * 4.2, seed);
-        const grain = noise(u * 2.1, v * 1.7, seed + 1);
-        const wide = noise(u * 0.5, v * 0.42, seed + 2);
+        // Turned against the axes, or a straight edge picks up the lattice.
+        const fine = noise(u * 4.1 + v * 2.2, v * 3.9 - u * 2.1, seed);
+        const grain = noise(u * 1.5 - v * 1.1, v * 1.6 + u * 1.2, seed + 1);
+        const wide = noise(u * 0.3, v * 0.24, seed + 2);
         const at = y * size + x;
         this.tooth[at] = Math.min(1, Math.max(0,
           0.5 + (fine - 0.5) * 0.75 + (grain - 0.5) * 0.6 + (wide - 0.5) * 0.25 - fibres[at] * 0.12));
-        this.tint[at] = (wide - 0.5) * 0.9 + (grain - 0.5) * 0.55 + (fine - 0.5) * 0.35 + fibres[at] * 0.5;
+        this.tint[at] = (wide - 0.5) * 0.45 + (grain - 0.5) * 0.3 + (fine - 0.5) * 0.45 + fibres[at] * 0.42;
       }
     }
   }

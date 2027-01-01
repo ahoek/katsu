@@ -149,12 +149,18 @@ function openingOf(type: string | undefined, heading: number, ending: Ending, sh
 function bodyOf(heading: number): Pick<Key, 'press' | 'lean' | 'anchor'> {
   const down = Math.abs(Math.sin(heading * Math.PI / 180));
   const left = heading > 90 || heading < -90 ? down : 0;
+  // Going down and right the brush would travel along its own lean and draw a
+  // thread, so the hand turns it out of the way.
+  const along = Math.max(0, 1 - Math.abs(heading - 52) / 30);
   return {
-    press: 0.78 + 0.21 * down - 0.1 * left,
-    lean: 47 - 6 * down + 14 * left,
+    press: 0.78 + 0.21 * down - 0.1 * left + 0.08 * along,
+    lean: 47 - 6 * down + 14 * left - 22 * along,
     anchor: 0.5,
   };
 }
+
+/** The anchor that keeps the tip on the same edge while the heel is pressed out. */
+const edge = (body: Pick<Key, 'press' | 'anchor'>, press: number) => body.press * body.anchor / press;
 
 /** Eased from key to key without ever corning at one. */
 function keyAt(keys: readonly Key[], s: number, field: keyof Key): number {
@@ -206,7 +212,7 @@ function carryThrough(points: Point[], ending: Ending, corners: Corner[], w: num
     pull = 0.12;
   } else if (ending === 'foot') {
     from = Math.round((points.length - 1) * 0.84);
-    to = { x: end.x + w * 0.62, y: end.y + w * 0.08 };
+    to = { x: end.x + w * 0.95, y: end.y + w * 0.1 };
     pull = 0;
   } else {
     return points;
@@ -264,14 +270,14 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
 
   const keys: Key[] = [];
   const small = clamp(planned / (w * 2.6), 0.62, 1);
-  const pace = 62 + planned * 0.9;
+  const pace = Math.min(104, 62 + planned * 0.6);
 
   // 起筆: the brush comes down on its tip and leans into its heel.
   const body = bodyOf(start);
   switch (opening) {
     case 'level':
-      keys.push({ s: 0, press: 0.9 * small, lean: 52, anchor: 0.34, speed: 26 });
-      keys.push({ s: w * 0.28, press: 0.93 * small, lean: 50, anchor: 0.42, speed: 34 });
+      keys.push({ s: 0, press: 0.92 * small, lean: 52, anchor: edge(body, 0.92 * small), speed: 26 });
+      keys.push({ s: w * 0.28, press: 0.94 * small, lean: 50, anchor: edge(body, 0.94 * small), speed: 34 });
       break;
     case 'upright':
       keys.push({ s: 0, press: 1.06 * small, lean: 38, anchor: 0.42, speed: 24 });
@@ -318,7 +324,8 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       }
       if (i < marks.length - 1) {
         const into = bodyOf(headingAt(Math.min(to + w * 0.6, length)));
-        keys.push({ s: to, press: Math.max(into.press, trailBody.press) * 1.06, lean: 44, anchor: 0.5, speed: 26 });
+        const press = Math.max(into.press, trailBody.press) * 1.05;
+        keys.push({ s: to, press, lean: 46, anchor: edge(trailBody, press), speed: 30 });
       }
     }
   }
@@ -334,7 +341,7 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       break;
     case 'stop': {
       const level = Math.abs(Math.sin(headingAt(length - w * 0.5) * Math.PI / 180)) < 0.5;
-      keys.push({ s: tail, press: last.press * (level ? 1.16 : 1.02), lean: level ? 50 : 50, anchor: level ? 0.5 : 0.6, speed: 20 });
+      keys.push({ s: tail, press: last.press * (level ? 1.18 : 1.02), lean: 50, anchor: level ? edge(last, last.press * 1.18) : 0.6, speed: 20 });
       break;
     }
     case 'sweep': {
