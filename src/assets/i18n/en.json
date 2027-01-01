@@ -72,6 +72,9 @@
     "kanji-note": "Being tested: expect rough edges, and keep a backup of your progress."
   },
   "review": {
+    "answer": "Your answer",
+    "check": "Check",
+    "next": "Next question",
     "stop": "Stop",
     "skip": "Skip",
     "settings": "Settings",

@@ -72,6 +72,9 @@
     "kanji-note": "Nog in test: verwacht ruwe kantjes, en bewaar een back-up van je voortgang."
   },
   "review": {
+    "answer": "Jouw antwoord",
+    "check": "Controleer",
+    "next": "Volgende vraag",
     "stop": "Stop",
     "skip": "Sla over",
     "settings": "Instellingen",

@@ -9,7 +9,7 @@
           [class.chip--selected]="isOn(chip.key)"
           [attr.aria-pressed]="isOn(chip.key)"
           [disabled]="isDisabled(chip)"
-          [title]="chip.note ? (chip.note|translate) : null"
+          [attr.title]="chip.note ? (chip.note|translate) : null"
           (click)="toggle(chip.key)"
         >
           <span class="chip__glyph" lang="ja" aria-hidden="true">{{chip.glyph}}</span>
@@ -64,7 +64,7 @@
           class="chip"
           [class.chip--selected]="isOn(chip.key)"
           [attr.aria-pressed]="isOn(chip.key)"
-          [title]="chip.note ? (chip.note|translate) : null"
+          [attr.title]="chip.note ? (chip.note|translate) : null"
           (click)="toggle(chip.key)"
         >
           <ion-icon class="chip__icon" [name]="chip.icon" aria-hidden="true"></ion-icon>

@@ -87,6 +87,7 @@
               #answerInput
               #answerInputNative
               lang="ja"
+              [attr.aria-label]="'review.answer'|translate"
               [(ngModel)]="questions[index].givenAnswer"
               (ngModelChange)="onAnswerChange()"
               [ngModelOptions]="{standalone: true}"
@@ -102,6 +103,7 @@
               slot="end"
               fill="clear"
               type="submit"
+              [attr.aria-label]="(questions[index]?.answered ? 'review.next' : 'review.check')|translate"
               (mousedown)="keepKeyboardOpen($event)"
               [class.pulse]="questions[index]?.answered"
             >
