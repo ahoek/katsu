@@ -19,7 +19,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     }
 
     .credit {
-      margin: 28px 0 12px;
+      margin: var(--credit-margin, 28px 0 12px);
       text-align: center;
       font-size: .75rem;
       color: var(--ion-color-medium);

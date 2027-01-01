@@ -84,11 +84,16 @@ ion-header.app-chrome {
     display: none;
   }
 
+  // Pages laid out in two columns
+  &--wide {
+    --app-column: 960px;
+  }
+
   ion-toolbar {
     --background: transparent;
     --border-width: 0;
-    --padding-start: max(4px, calc((100% - 720px) / 2));
-    --padding-end: max(4px, calc((100% - 720px) / 2));
+    --padding-start: max(4px, calc((100% - var(--app-column, 720px)) / 2));
+    --padding-end: max(4px, calc((100% - var(--app-column, 720px)) / 2));
   }
 }
 
@@ -214,6 +219,30 @@ ion-button.flow-cta {
     & + & {
       margin-top: 8px;
     }
+  }
+}
+
+// A page that ends in its action: the foot of the screen on a phone, sticking
+// there when the page is longer, and plainly under the content where there is
+// room to see both.
+.action-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.action-bar.action-bar--flow {
+  position: sticky;
+  z-index: 1;
+  margin-top: auto;
+
+  @media (min-width: 720px) {
+    position: static;
+    margin-top: 0;
+    padding-block: 20px;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 

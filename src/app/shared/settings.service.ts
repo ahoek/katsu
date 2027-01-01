@@ -5,12 +5,9 @@ import { Injectable, inject } from '@angular/core';
 import { Storage } from '@ionic/storage';
 import { TranslateService } from '@ngx-translate/core';
 
-const FORMS = [
-  'normal', 'teForm', 'volitional', 'taiForm', 'tariForm', 'potential',
-  'imperative', 'conditional', 'passive', 'causative', 'causativePassive',
-] as const;
-
-export type FormKey = typeof FORMS[number];
+export type FormKey =
+  | 'normal' | 'teForm' | 'volitional' | 'taiForm' | 'tariForm' | 'potential'
+  | 'imperative' | 'conditional' | 'passive' | 'causative' | 'causativePassive';
 
 // Forms an adjective does not have
 const VERB_FORMS: readonly string[] = [
@@ -342,10 +339,6 @@ export class SettingsService {
    */
   isActive(form: FormKey): boolean {
     return this[form] && this.isAvailable(form);
-  }
-
-  get activeFormCount(): number {
-    return FORMS.filter(form => this.isActive(form)).length;
   }
 
   /** Whether the current choices leave anything to ask */

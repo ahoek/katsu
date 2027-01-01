@@ -31,6 +31,7 @@ interface Group {
   templateUrl: './review-settings.component.html',
   styleUrls: ['./review-settings.component.scss'],
   imports: [IonIcon, TranslatePipe],
+  host: { '[class.on-canvas]': 'onCanvas' },
 })
 export class ReviewSettingsComponent {
   settings = inject(SettingsService);
@@ -75,15 +76,15 @@ export class ReviewSettingsComponent {
 
   readonly levels = ['n5', 'n4', 'n3', 'n2', 'n1'];
 
-  /** Level first: it decides the words, and is what a newcomer knows to pick. */
+  /** Level last: it only sets how hard the words are, not what is practised. */
   readonly cards: Group[][] = [
-    [{ title: 'setting.group-title.jlpt-level' }],
     [{ title: 'setting.group-title.form', chips: this.forms }],
     [
       { title: 'setting.group-title.part-of-speech', chips: this.wordTypes },
       { title: 'setting.group-title.speech-level', chips: this.speechLevels },
       { title: 'setting.group-title.tense', chips: this.tenses },
       { title: 'setting.group-title.positive/negative', chips: this.polarities },
+      { title: 'setting.group-title.jlpt-level' },
     ],
   ];
 

@@ -1,40 +1,48 @@
+// On a phone everything has to fit without scrolling, so there the options
+// speak for themselves: no titles, no glyphs, and heights that follow the
+// screen's. From here on there is room for both.
+$roomy: 720px;
+
 :host {
-  display: block;
+  --chip-height: clamp(34px, 5.4dvh, 44px);
+  --group-gap: clamp(8px, 1.7dvh, 16px);
+
+  display: grid;
+  gap: 10px;
 }
 
 .card {
-  padding: 4px 16px 16px;
+  display: grid;
+  gap: var(--group-gap);
+  align-content: start;
+  min-width: 0;
+  padding: 0 16px;
 
-  &.frosted-card + & {
-    margin-top: 16px;
+  &.frosted-card {
+    padding: clamp(8px, 1.5dvh, 16px) 12px;
   }
 }
 
 .group {
-  // The same small caps the options page and the kanji home use
-  &__title {
-    margin: 12px 0 10px;
-    font-size: .8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .04em;
-    color: var(--ion-color-medium);
-  }
+  min-width: 0;
 
-  & + & {
-    margin-top: 20px;
+  &__title {
+    display: none;
+    margin: 0 0 8px;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--ion-color-medium);
   }
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 
-  // One of five, so one row at every width
-  &--level {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
+  // A few options that belong side by side share the row between them
+  &--row .chip {
+    flex: 1 1 auto;
   }
 }
 
@@ -44,21 +52,17 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 44px;
-  padding: 6px 12px;
+  min-height: var(--chip-height);
+  padding: 0 10px;
   border-radius: 999px;
   border: 1px solid var(--ion-color-medium);
   background: transparent;
   color: var(--ion-text-color);
-  font-size: .95rem;
+  font-size: .9rem;
   font-family: inherit;
   line-height: 1.3;
   cursor: pointer;
   transition: background-color 150ms ease-in-out, border-color 150ms ease-in-out;
-
-  .chips--level & {
-    padding-inline: 0;
-  }
 
   @media (hover: hover) {
     &:hover:not([disabled]) {
@@ -82,6 +86,11 @@
     color: var(--ion-color-primary-contrast);
   }
 
+  &__glyph,
+  &__icon {
+    display: none;
+  }
+
   &__glyph {
     white-space: nowrap;
   }
@@ -94,5 +103,38 @@
   &:not(.chip--selected) &__glyph,
   &:not(.chip--selected) &__icon {
     opacity: .75;
+  }
+}
+
+@media (min-width: $roomy) {
+  :host(.on-canvas) {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .card {
+    gap: 18px;
+
+    &.frosted-card {
+      padding: 16px 20px 20px;
+    }
+  }
+
+  .group__title {
+    display: block;
+  }
+
+  .chips {
+    gap: 8px;
+  }
+
+  .chip {
+    padding: 0 14px;
+    font-size: .95rem;
+
+    &__glyph,
+    &__icon {
+      display: inline;
+    }
   }
 }

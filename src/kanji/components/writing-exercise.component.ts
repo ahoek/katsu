@@ -371,10 +371,8 @@ const DERAILED_RUN = 3;
     .written__t {
       margin: 0 0 5px;
       text-align: center;
-      font-size: .72rem;
+      font-size: .85rem;
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .04em;
       color: var(--ion-color-medium);
     }
 

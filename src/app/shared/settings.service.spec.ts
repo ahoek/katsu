@@ -19,7 +19,6 @@ describe('SettingsService', () => {
 
   it('has something to ask by default', () => {
     expect(settings.hasQuestions).toBe(true);
-    expect(settings.activeFormCount).toBe(1);
   });
 
   it('has nothing to ask without a form', () => {
@@ -38,7 +37,7 @@ describe('SettingsService', () => {
     settings.potential = true;
     settings.verb = false;
 
-    expect(settings.activeFormCount).toBe(1);
+    expect(settings.isActive('potential')).toBe(false);
     expect(settings.getQuestionTypeOptions().filter(type => !type.includes('adjective'))).toEqual([]);
 
     settings.verb = true;

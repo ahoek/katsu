@@ -3,7 +3,7 @@
     @for (group of card; track group.title) {
       <section class="group" role="group" [attr.aria-label]="group.title|translate">
         <h2 class="group__title">{{group.title|translate}}</h2>
-        <div class="chips" [class.chips--level]="!group.chips">
+        <div class="chips" [class.chips--row]="group.chips !== forms">
           @for (chip of group.chips; track chip.key) {
             <button
               type="button"

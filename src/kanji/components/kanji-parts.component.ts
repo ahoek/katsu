@@ -120,10 +120,8 @@ const VIEW_BOX = 109;
     // above it, not a second pad.
     .parts__title {
       margin: 0 0 5px;
-      font-size: .7rem;
+      font-size: .85rem;
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .04em;
       color: var(--ion-color-medium);
     }
 

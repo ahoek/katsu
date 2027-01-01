@@ -1,4 +1,4 @@
-<ion-header class="app-chrome">
+<ion-header class="app-chrome app-chrome--wide">
   <ion-toolbar>
     <!-- No back button: back is the session that just ended. The way on from
          here is the button at the foot, which closes it. -->
@@ -10,85 +10,87 @@
 </ion-header>
 
 <ion-content class="patterned" [fullscreen]="true">
-  <div class="summary">
-    @if (answeredCount > 0) {
-      <section class="score frosted-card">
-        <p class="sr-only">{{'summary.text'|translate: { correct: correctCount, total: answeredCount } }}</p>
-        <div class="score__ring-wrap" aria-hidden="true">
-          <svg class="score__ring" viewBox="0 0 120 120">
-            <circle class="score__track" cx="60" cy="60" r="52"/>
-            <circle
-              class="score__value"
-              cx="60" cy="60" r="52"
-              [style.stroke-dasharray]="ringCircumference"
-              [style.stroke-dashoffset]="ringOffset"
-            />
-          </svg>
-          <span class="score__count"><strong>{{ correctCount }}</strong>/{{ answeredCount }}</span>
-        </div>
-        <div>
-          <p class="score__label" aria-hidden="true">{{'summary.answered-correctly'|translate}}</p>
-          @if (skippedCount > 0) {
-            <p class="score__note">{{ skippedCount }} {{'summary.skipped'|translate|lowercase}}</p>
-          }
-        </div>
-      </section>
-    }
+  <div class="action-page">
+    <div class="summary">
+      @if (answeredCount > 0) {
+        <section class="score frosted-card">
+          <p class="sr-only">{{'summary.text'|translate: { correct: correctCount, total: answeredCount } }}</p>
+          <div class="score__ring-wrap" aria-hidden="true">
+            <svg class="score__ring" viewBox="0 0 120 120">
+              <circle class="score__track" cx="60" cy="60" r="52"/>
+              <circle
+                class="score__value"
+                cx="60" cy="60" r="52"
+                [style.stroke-dasharray]="ringCircumference"
+                [style.stroke-dashoffset]="ringOffset"
+              />
+            </svg>
+            <span class="score__count"><strong>{{ correctCount }}</strong>/{{ answeredCount }}</span>
+          </div>
+          <div>
+            <p class="score__label" aria-hidden="true">{{'summary.answered-correctly'|translate}}</p>
+            @if (skippedCount > 0) {
+              <p class="score__note">{{ skippedCount }} {{'summary.skipped'|translate|lowercase}}</p>
+            }
+          </div>
+        </section>
+      }
 
-    @for (item of items; track item.index) {
-      <article class="item frosted-card">
-        <!-- The way back to the question -->
-        <button type="button" class="item__question" (click)="goToQuestion(item.index)">
-          <span class="item__text">
-            <app-furigana class="item__word" [input]="item.question.asked()"></app-furigana>
-            <span class="item__form">
-              @if (item.question.reversed) {
-                {{'review.prompt-reverse'|translate}}
-              } @else {
-                @for (key of item.question.attributeTranslationKeys(); track key) {@if (!$first) {&nbsp;· }{{key|translate}}}
-              }
+      @for (item of items; track item.index) {
+        <article class="item frosted-card">
+          <!-- The way back to the question -->
+          <button type="button" class="item__question" (click)="goToQuestion(item.index)">
+            <span class="item__text">
+              <app-furigana class="item__word" [input]="item.question.asked()"></app-furigana>
+              <span class="item__form">
+                @if (item.question.reversed) {
+                  {{'review.prompt-reverse'|translate}}
+                } @else {
+                  @for (key of item.question.attributeTranslationKeys(); track key) {@if (!$first) {&nbsp;· }{{key|translate}}}
+                }
+              </span>
             </span>
-          </span>
-          <ion-icon class="item__go" name="chevron-forward" aria-hidden="true"></ion-icon>
-        </button>
+            <ion-icon class="item__go" name="chevron-forward" aria-hidden="true"></ion-icon>
+          </button>
 
-        @if (item.question.correct === true) {
-          <p class="item__given item__given--correct">
-            <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
-            <span class="sr-only">{{'summary.correct'|translate}}:</span>
-            <span lang="ja">{{item.question.givenAnswer}}</span>
-          </p>
-        } @else {
-          @if (item.question.correct === false) {
-            <p class="item__given item__given--incorrect">
-              <ion-icon name="close-circle" aria-hidden="true"></ion-icon>
-              <span class="sr-only">{{'summary.incorrect'|translate}}:</span>
-              @if (item.question.givenAnswer) {
-                <span lang="ja">{{item.question.givenAnswer}}</span>
-              } @else {
-                <span class="item__none">{{'summary.no-answer'|translate}}</span>
-              }
+          @if (item.question.correct === true) {
+            <p class="item__given item__given--correct">
+              <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
+              <span class="sr-only">{{'summary.correct'|translate}}:</span>
+              <span lang="ja">{{item.question.givenAnswer}}</span>
             </p>
           } @else {
-            <p class="item__given">
-              <ion-icon name="play-forward-outline" aria-hidden="true"></ion-icon>
-              <span class="item__none">{{'summary.skipped'|translate}}</span>
-            </p>
+            @if (item.question.correct === false) {
+              <p class="item__given item__given--incorrect">
+                <ion-icon name="close-circle" aria-hidden="true"></ion-icon>
+                <span class="sr-only">{{'summary.incorrect'|translate}}:</span>
+                @if (item.question.givenAnswer) {
+                  <span lang="ja">{{item.question.givenAnswer}}</span>
+                } @else {
+                  <span class="item__none">{{'summary.no-answer'|translate}}</span>
+                }
+              </p>
+            } @else {
+              <p class="item__given">
+                <ion-icon name="play-forward-outline" aria-hidden="true"></ion-icon>
+                <span class="item__none">{{'summary.skipped'|translate}}</span>
+              </p>
+            }
+            <div class="item__answer">
+              <p class="item__label">{{'summary.right-answer'|translate}}</p>
+              <app-answers [question]="item.question"></app-answers>
+            </div>
           }
-          <div class="item__answer">
-            <p class="item__label">{{'summary.right-answer'|translate}}</p>
-            <app-answers [question]="item.question"></app-answers>
-          </div>
-        }
-      </article>
-    } @empty {
-      <p class="empty frosted-card">{{'summary.empty'|translate}}</p>
-    }
-  </div>
+        </article>
+      } @empty {
+        <p class="empty frosted-card">{{'summary.empty'|translate}}</p>
+      }
+    </div>
 
-  <div slot="fixed" class="action-bar">
-    <ion-button expand="block" class="flow-cta" routerLink="/home" routerDirection="root">
-      {{'summary.close'|translate}}
-    </ion-button>
+    <div class="action-bar action-bar--flow">
+      <ion-button expand="block" class="flow-cta" routerLink="/home" routerDirection="root">
+        {{'summary.close'|translate}}
+      </ion-button>
+    </div>
   </div>
 </ion-content>

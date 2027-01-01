@@ -19,6 +19,39 @@
   @media (max-width: 511px) {
     margin-inline: 16px;
   }
+
+  @media (min-width: 720px) {
+    max-width: 640px;
+    margin-top: 32px;
+    padding: 24px 28px;
+    font-size: 1.1rem;
+
+    .prompt {
+      font-size: 1.1rem;
+    }
+
+    .word {
+      margin-bottom: 8px;
+    }
+
+    .word__japanese {
+      font-size: 3rem;
+    }
+
+    .word__meaning {
+      font-size: 1.1rem;
+    }
+
+    .field__input {
+      height: 68px;
+      padding-inline: 16px;
+      font-size: 2.1rem;
+    }
+
+    .actions {
+      margin-top: 16px;
+    }
+  }
 }
 
 .prompt {

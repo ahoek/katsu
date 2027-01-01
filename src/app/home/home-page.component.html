@@ -1,4 +1,4 @@
-<ion-header class="app-chrome">
+<ion-header class="app-chrome app-chrome--wide">
   <ion-toolbar>
     <h1 class="wordmark"><span lang="ja" aria-hidden="true">活用</span> Katsu<span class="wordmark__section">{{'menu.conjugation'|translate}}</span></h1>
     <ion-buttons slot="end">
@@ -8,21 +8,22 @@
 </ion-header>
 
 <ion-content class="patterned" [fullscreen]="true">
-  <div class="setup">
-    <app-review-settings [onCanvas]="true"></app-review-settings>
-    <app-credit></app-credit>
-  </div>
+  <div class="action-page">
+    <app-review-settings class="setup" [onCanvas]="true"></app-review-settings>
 
-  <div slot="fixed" class="action-bar">
-    <p class="session-summary" role="status">{{ summary }}</p>
-    <ion-button
-      expand="block"
-      class="flow-cta"
-      (click)="startReview()"
-      [disabled]="!settings.hasQuestions"
-    >
-      {{'home.start'|translate}}
-      <ion-icon slot="end" name="arrow-forward"></ion-icon>
-    </ion-button>
+    <div class="action-bar action-bar--flow">
+      <p class="missing" role="status">{{ settings.hasQuestions ? '' : ('setting.incomplete'|translate) }}</p>
+      <ion-button
+        expand="block"
+        class="flow-cta"
+        (click)="startReview()"
+        [disabled]="!settings.hasQuestions"
+      >
+        {{'home.start'|translate}}
+        <ion-icon slot="end" name="arrow-forward"></ion-icon>
+      </ion-button>
+    </div>
+
+    <app-credit></app-credit>
   </div>
 </ion-content>
