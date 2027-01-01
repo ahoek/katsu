@@ -1,11 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-import { Character, linesOf, writeStroke } from './character';
+import { Character, writeCharacter } from './character';
 import { InkLayer, Paper, Sheet } from './ink';
+import { LARGE, LETTER } from './style';
 
-/** node dist/render.mjs out.png 永火木 [cell px] [columns] [ink] */
-const [out, text, cellArg = '460', columnsArg = '4', inkArg = '0.85'] = process.argv.slice(2);
+/** node dist/render.mjs out.png 永火木 [cell px] [columns] [ink] [large|letter] [weight] */
+const [out, text, cellArg = '460', columnsArg = '4', inkArg = '0.85', styleArg = 'large', weightArg = '1'] = process.argv.slice(2);
 const cell = Number(cellArg);
 const characters: Character[] = JSON.parse(readFileSync(new URL('./characters.json', import.meta.url), 'utf8'));
 const wanted = [...text].map(k => characters.find(c => c.kanji === k)!).filter(Boolean);
@@ -21,8 +22,8 @@ let spent = 0;
 wanted.forEach((character, n) => {
   const sheet = new Sheet(paper);
   const started = performance.now();
-  linesOf(character).forEach((line, i) =>
-    writeStroke(sheet, layer, line, character.types[i], i, character.strokes.length, { ink: Number(inkArg), weight: 1 }, character.kanji.codePointAt(0)!));
+  const hand = { style: styleArg === 'letter' ? LETTER : LARGE, ink: Number(inkArg), weight: Number(weightArg) };
+  writeCharacter(sheet, layer, character, hand, character.kanji.codePointAt(0)!);
   spent += performance.now() - started;
   sheet.paint(rgba);
   const ox = (n % columns) * cell;

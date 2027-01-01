@@ -1,9 +1,6 @@
 import type { Pose } from './gesture';
 import { noise, random } from './noise';
-
-/** Size of the footprint of a brush pressed to 1, against the stroke width. */
-export const FOOT_LENGTH = 1.5;
-export const FOOT_WIDTH = 1.04;
+import { LARGE, Style } from './style';
 
 const BRISTLES = 460;
 
@@ -82,6 +79,7 @@ export interface Box {
 export class InkLayer {
   readonly soak: Float32Array;
   private readonly near: number;
+  private readonly recent: Box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   readonly box: Box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
 
   /** `scale` is pixels per kanji unit. */
@@ -104,6 +102,15 @@ export class InkLayer {
       + (soak[c - near] + soak[c + near] + soak[d - near] + soak[d + near]) * 0.07;
   }
 
+  /** What was touched since this was last asked. */
+  fresh(): Box {
+    const { recent } = this;
+    const taken = { ...recent };
+    recent.x0 = recent.y0 = Infinity;
+    recent.x1 = recent.y1 = -Infinity;
+    return taken;
+  }
+
   clear(): void {
     const { box, size } = this;
     for (let y = Math.max(0, box.y0); y <= Math.min(size - 1, box.y1); y++) {
@@ -114,8 +121,10 @@ export class InkLayer {
   }
 
   /** Moves the brush through these poses. `wet` is the ink left in it, 0..1. */
-  draw(poses: readonly Pose[], width: number, wet: number, seed: number, from = 0, to = poses.length): void {
-    const { size, scale, soak, box } = this;
+  draw(poses: readonly Pose[], width: number, wet: number, seed: number, from = 0, to = poses.length, style: Style = LARGE): void {
+    const [footLength, footWidth] = style.foot;
+    const { size, scale, soak, near } = this;
+    const areas = [this.box, this.recent];
     const key = seed % 6;
     const hair = brushes.get(key) ?? bristlesOf(key * 977 + 11);
     brushes.set(key, hair);
@@ -130,8 +139,8 @@ export class InkLayer {
       const radians = pose.lean * Math.PI / 180;
       const cos = Math.cos(radians);
       const sin = Math.sin(radians);
-      const length = FOOT_LENGTH * width * pose.press;
-      const half = FOOT_WIDTH * width * pose.press / 2;
+      const length = footLength * width * pose.press;
+      const half = footWidth * width * pose.press / 2;
       const tipX = pose.x - cos * length * pose.anchor;
       const tipY = pose.y - sin * length * pose.anchor;
 
@@ -190,10 +199,12 @@ export class InkLayer {
             }
           }
         }
-        if (x0 - this.near < box.x0) box.x0 = x0 - this.near;
-        if (y0 - this.near < box.y0) box.y0 = y0 - this.near;
-        if (x1 + this.near > box.x1) box.x1 = x1 + this.near;
-        if (y1 + this.near > box.y1) box.y1 = y1 + this.near;
+        for (const area of areas) {
+          if (x0 - near < area.x0) area.x0 = x0 - near;
+          if (y0 - near < area.y0) area.y0 = y0 - near;
+          if (x1 + near > area.x1) area.x1 = x1 + near;
+          if (y1 + near > area.y1) area.y1 = y1 + near;
+        }
       }
     }
   }

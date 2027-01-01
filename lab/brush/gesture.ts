@@ -1,5 +1,6 @@
 import { Point, distance, polylineLength, resample } from '../../src/kanji/stroke/geometry';
 import { noise } from './noise';
+import { LARGE, Style } from './style';
 
 /**
  * From the line of a stroke to what the hand does along it: where the brush
@@ -25,6 +26,13 @@ export interface GestureOptions {
   type?: string;
   /** Width of a plain vertical, in kanji units. */
   width: number;
+  style?: Style;
+  /** 0 in a roomy character, 1 in a packed one. */
+  crowd?: number;
+  /** Where the next stroke starts, which a quick hand already leans towards. */
+  next?: Point;
+  /** When each point was drawn, in milliseconds. */
+  times?: readonly number[];
   /** The stroke is still being written, so it has no ending yet. */
   open?: boolean;
   /** Drawn by a fingertip, which trembles more than a brush can follow. */
@@ -92,13 +100,13 @@ interface Corner {
 }
 
 /** Where the line turns sharply enough that a hand stops and turns with it. */
-function cornersOf(points: readonly Point[], width: number): Corner[] {
+function cornersOf(points: readonly Point[], width: number, sharp: number): Corner[] {
   const arm = Math.round(Math.max(1.6, width * 0.32) / STEP);
   const corners: Corner[] = [];
   let best: Corner | undefined;
   for (let i = arm; i < points.length - arm; i++) {
     const angle = Math.abs(turn(degrees(points[i - arm], points[i]), degrees(points[i], points[i + arm])));
-    if (angle > 42) {
+    if (angle > sharp) {
       if (!best || angle > best.angle) {
         best = { s: i * STEP, angle };
       }
@@ -118,7 +126,7 @@ function lateBend(points: readonly Point[], width: number): Corner | undefined {
   const n = points.length - 1;
   const r = Math.round(1.2 / STEP);
   const final = degrees(points[Math.max(0, n - r * 2)], points[n]);
-  for (let i = n - r; i > r && (n - i) * STEP < width * 2.4; i--) {
+  for (let i = n - r; i > r && (n - i) * STEP < Math.max(20, width * 2.4); i--) {
     const angle = Math.abs(turn(degrees(points[i - r], points[i]), final));
     if (angle > 62) {
       return { s: i * STEP, angle };
@@ -179,14 +187,14 @@ function openingOf(type: string | undefined, heading: number, ending: Ending, sh
 }
 
 /** Level strokes are written thinner than upright ones. */
-function bodyOf(heading: number): Pick<Key, 'press' | 'lean' | 'anchor'> {
+function bodyFor(heading: number, level: number): Pick<Key, 'press' | 'lean' | 'anchor'> {
   const down = Math.abs(Math.sin(heading * Math.PI / 180));
   const left = heading > 90 || heading < -90 ? down : 0;
   // Going down and right the brush would travel along its own lean and draw a
   // thread, so the hand turns it out of the way.
   const along = Math.max(0, 1 - Math.abs(heading - 52) / 30);
   return {
-    press: 0.78 + 0.21 * down - 0.1 * left + 0.08 * along,
+    press: level + (0.99 - level) * down - 0.1 * left + 0.08 * along,
     lean: 47 - 6 * down + 14 * left - 22 * along,
     anchor: 0.5,
   };
@@ -264,6 +272,47 @@ function straighten(points: Point[], corners: Corner[], w: number, handmade: boo
   return out;
 }
 
+/** Turns the very end of a stroke towards the next: 筆脈, the line that runs on in the air. */
+function leanTo(points: Point[], next: Point, reach: number): Point[] {
+  const end = points[points.length - 1];
+  const gap = distance(end, next) || 1;
+  const from = Math.max(0, points.length - 1 - Math.round(reach * 1.6 / STEP));
+  return points.map((point, i) => {
+    if (i <= from) {
+      return point;
+    }
+    const t = ((i - from) / (points.length - 1 - from)) ** 2;
+    return { x: point.x + (next.x - end.x) / gap * reach * t, y: point.y + (next.y - end.y) / gap * reach * t };
+  });
+}
+
+/** A hand that hurries presses less, and one that lingers presses more. */
+function tempo(raw: readonly Point[], times: readonly number[], count: number, effect: number): number[] {
+  const total = polylineLength(raw) || 1;
+  const rates: number[] = [];
+  let walked = 0;
+  let i = 1;
+  for (let n = 0; n < count; n++) {
+    const target = n / Math.max(1, count - 1) * total;
+    while (i < raw.length - 1 && walked + distance(raw[i - 1], raw[i]) < target) {
+      walked += distance(raw[i - 1], raw[i]);
+      i++;
+    }
+    const a = Math.max(0, i - 4);
+    const b = Math.min(raw.length - 1, i + 3);
+    const rate = polylineLength(raw.slice(a, b + 1)) / Math.max(0.012, (times[b] - times[a]) / 1000);
+    rates.push(clamp(Math.pow(85 / Math.max(6, rate), effect), 0.82, 1.14));
+  }
+  const reach = Math.round(5 / STEP);
+  let sum = 0;
+  const sums = [0, ...rates.map(rate => sum += rate)];
+  return rates.map((_, n) => {
+    const a = Math.max(0, n - reach);
+    const b = Math.min(count, n + reach + 1);
+    return (sums[b] - sums[a]) / (b - a);
+  });
+}
+
 /** Where the foot of a 磔 turns to leave, measured back from its end. */
 const kneeOf = (length: number, w: number) => Math.max(length - w * 1.75, length * 0.62);
 
@@ -324,7 +373,11 @@ function carryThrough(points: Point[], ending: Ending, corners: Corner[], w: num
 }
 
 export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] {
-  const { type, width: w, open = false } = options;
+  const { type, width: w, open = false, style = LARGE, crowd = 0 } = options;
+  const level = style.level[0] + (style.level[1] - style.level[0]) * crowd;
+  const bodyOf = (heading: number) => bodyFor(heading, level);
+  /** Brings a landing, turn or stop closer to the body of its own stroke. */
+  const accent = (press: number, body: number) => body + (press - body) * style.accent * (1 - 0.35 * crowd);
   const rawLength = polylineLength(raw);
   if (raw.length === 0) {
     return [];
@@ -335,7 +388,7 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
     : raw;
   const count = Math.max(3, Math.round(polylineLength(line) / STEP) + 1);
   let points = steady(resample(line, count), 0.9);
-  const corners = cornersOf(points, w);
+  const corners = cornersOf(points, w, type ? 42 : 56);
   let ending = endingOf(type, points, corners, (points.length - 1) * STEP, w);
   if (!type && (open || options.flung === false) && ending !== 'dot' && ending !== 'hook') {
     ending = 'stop';
@@ -369,20 +422,20 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
   const body = bodyOf(start);
   switch (opening) {
     case 'level':
-      keys.push({ s: 0, press: 0.92 * small, lean: 52, anchor: edge(body, 0.92 * small), speed: 26 });
-      keys.push({ s: w * 0.28, press: 0.94 * small, lean: 50, anchor: edge(body, 0.94 * small), speed: 34 });
+      keys.push({ s: 0, press: accent(0.92 * small, body.press), lean: 52, anchor: edge(body, accent(0.92 * small, body.press)), speed: 26 });
+      keys.push({ s: w * 0.28, press: accent(0.94 * small, body.press), lean: 50, anchor: edge(body, accent(0.94 * small, body.press)), speed: 34 });
       break;
     case 'upright':
-      keys.push({ s: 0, press: 1.06 * small, lean: 38, anchor: 0.42, speed: 24 });
-      keys.push({ s: w * 0.3, press: 1.07 * small, lean: 39, anchor: 0.47, speed: 34 });
+      keys.push({ s: 0, press: accent(1.06 * small, body.press), lean: 38, anchor: 0.42, speed: 24 });
+      keys.push({ s: w * 0.3, press: accent(1.07 * small, body.press), lean: 39, anchor: 0.47, speed: 34 });
       break;
     case 'left':
-      keys.push({ s: 0, press: 1.02 * small, lean: 46, anchor: 0.42, speed: 26 });
-      keys.push({ s: w * 0.35, press: 1 * small, lean: 48, anchor: 0.48, speed: 42 });
+      keys.push({ s: 0, press: accent(1.02 * small, body.press), lean: 46, anchor: 0.42, speed: 26 });
+      keys.push({ s: w * 0.35, press: accent(1 * small, body.press), lean: 48, anchor: 0.48, speed: 42 });
       break;
     case 'flick':
-      keys.push({ s: 0, press: 0.98 * small, lean: 48, anchor: 0.42, speed: 24 });
-      keys.push({ s: w * 0.3, press: 0.95 * small, lean: 50, anchor: 0.5, speed: 46 });
+      keys.push({ s: 0, press: accent(0.98 * small, body.press), lean: 48, anchor: 0.42, speed: 24 });
+      keys.push({ s: w * 0.3, press: accent(0.95 * small, body.press), lean: 50, anchor: 0.5, speed: 46 });
       break;
     case 'light':
       keys.push({ s: 0, press: 0.38, lean: 50, anchor: 0.4, speed: 40 });
@@ -417,7 +470,7 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       }
       if (i < marks.length - 1) {
         const into = bodyOf(headingAt(Math.min(to + w * 0.6, length)));
-        const press = Math.max(into.press, trailBody.press) * 1.05;
+        const press = Math.max(into.press, trailBody.press) * (1 + 0.05 * style.accent);
         keys.push({ s: to, press, lean: 46, anchor: edge(trailBody, press), speed: 30 });
       }
     }
@@ -431,12 +484,14 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       if (open) {
         break;
       }
-      const level = Math.abs(Math.sin(headingAt(length - w * 0.5) * Math.PI / 180)) < 0.5;
-      keys.push({ s: tail, press: last.press * (level ? 1.18 : 1.05), lean: level ? 50 : last.lean + 3, anchor: level ? edge(last, last.press * 1.18) : 0.5, speed: 20 });
+      const flat = Math.abs(Math.sin(headingAt(length - w * 0.5) * Math.PI / 180)) < 0.5;
+      const press = last.press * (1 + (flat ? 0.18 : 0.05) * style.accent);
+      keys.push({ s: tail, press, lean: flat ? 50 : last.lean + 3, anchor: flat ? edge(last, press) : 0.5, speed: 20 });
       break;
     }
     case 'sweep': {
-      const from = marks[marks.length - 2];
+      // Without a type it is only the last of the stroke that says it was thrown.
+      const from = type ? marks[marks.length - 2] : Math.max(marks[marks.length - 2], tail - w * 5.5);
       const span = tail - from;
       const base = bodyOf(headingAt(from + span * 0.5));
       keys.push({ s: from + span * 0.55, press: base.press * 0.9, lean: base.lean + 4, anchor: 0.5, speed: pace * 1.25 });
@@ -447,7 +502,7 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
     case 'foot': {
       const knee = kneeOf(tail, w);
       keys.push({ s: knee * 0.45, press: 0.66, lean: 62, anchor: 0.38, speed: pace * 0.9 });
-      keys.push({ s: knee, press: 1.24, lean: 76, anchor: 0.34, speed: 36 });
+      keys.push({ s: knee, press: 1.02 + 0.22 * style.accent, lean: 76, anchor: 0.34, speed: 36 });
       keys.push({ s: knee + (tail - knee) * 0.5, press: 0.78, lean: 76, anchor: 0.3, speed: 70 });
       keys.push({ s: tail, press: 0.03, lean: 74, anchor: 0.25, speed: pace * 2 });
       break;
@@ -472,6 +527,11 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
 
   keys.sort((a, b) => a.s - b.s);
 
+  if (style.flow && ending === 'stop' && !open && options.next) {
+    points = leanTo(points, options.next, w * style.flow);
+  }
+  const quick = options.times ? tempo(raw, options.times, points.length, type ? 0.1 : 0.2) : undefined;
+
   const seed = options.seed ?? 1;
   const poses: Pose[] = points.map((point, i) => {
     const s = i * STEP;
@@ -481,7 +541,7 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
     return {
       x: point.x + (noise(s * 0.07, 11.5, seed) - 0.5) * drift,
       y: point.y + (noise(s * 0.07, 17.5, seed) - 0.5) * drift,
-      press: Math.max(0, keyAt(keys, s, 'press')) * (1 + breath * 0.11),
+      press: Math.max(0, keyAt(keys, s, 'press')) * (1 + breath * 0.11) * (quick ? quick[Math.min(i, quick.length - 1)] : 1),
       lean: keyAt(keys, s, 'lean'),
       anchor: keyAt(keys, s, 'anchor'),
       dwell: STEP / Math.max(8, keyAt(keys, s, 'speed')),
@@ -507,6 +567,3 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
   }
   return [...down, ...poses];
 }
-
-export const strokeLength = (points: readonly Point[]): number => polylineLength(points);
-export const near = distance;

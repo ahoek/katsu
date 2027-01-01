@@ -5,7 +5,7 @@ Kanji written with a brush, worked out on its own before it goes into the app.
 ```sh
 node lab/brush/build.mjs                                   # no npm install needed
 python3 -m http.server 4310 --directory lab/brush/dist     # the page to write on
-node lab/brush/dist/render.mjs out.png 永花道 620 3 0.85    # kanji, px, columns, ink
+node lab/brush/dist/render.mjs out.png 永花道 620 3 0.85 letter 1   # kanji, px, columns, ink, large|letter, weight
 ```
 
 Nothing here draws the shape of a stroke. `gesture.ts` turns a line into what a
@@ -21,6 +21,14 @@ what sticks. The slanted landings, the shoulders and the torn ends follow.
 - Stroke types are tuned one by one, in the `switch` on `ending` and `opening`.
 - A stroke still being written is planned with its expected length, so the
   pressure is already right before it is finished.
+
+Two hands write the same strokes (`style.ts`): `LARGE`, one big brush on 半紙, and
+`LETTER`, the small brush of a letter. `layout.ts` comes before either of them:
+
+- KanjiVG is drawn nearly square, so level strokes are made to climb and a last
+  upright is carried further down.
+- A stroke is only as heavy as the room beside it allows. Without that the left
+  half of 新 or 親 clogs.
 
 Weight and texture were compared by eye with photographs of お手本 on 半紙. A
 textbook face is about half as heavy as a real brush, which is what held the
