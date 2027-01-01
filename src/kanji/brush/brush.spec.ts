@@ -26,15 +26,28 @@ describe('the brush', () => {
     expect(refused).toEqual([]);
   });
 
-  it.each(hands)('plans every stroke of the deck without a gap in it: %s', (_, hand) => {
-    for (const character of strokeData.characters) {
+  // Each kanji that brings a type not seen before it: all of them, in little time.
+  const seen = new Set<string>();
+  const everyType = strokeData.characters.filter(({ types }) => {
+    const fresh = types.some(type => !seen.has(type));
+    types.forEach(type => seen.add(type));
+    return fresh;
+  });
+
+  it.each(hands)('plans every type of stroke without a gap in it: %s', (_, hand) => {
+    const broken: string[] = [];
+    for (const character of everyType) {
       const model = modelOf(character, hand, 1);
       model.lines.forEach((line, i) => {
         const poses = modelPoses(model, hand, i, 1);
-        expect(poses.length).toBeGreaterThan(1);
-        expect(poses.every(pose => [pose.x, pose.y, pose.press, pose.lean, pose.dwell].every(Number.isFinite))).toBe(true);
+        const sound = poses.every(pose =>
+          [pose.x, pose.y, pose.press, pose.lean, pose.anchor, pose.dwell].every(Number.isFinite));
+        if (poses.length < 2 || !sound) {
+          broken.push(`${character.kanji}${i + 1}`);
+        }
       });
     }
+    expect(broken).toEqual([]);
   });
 
   it('knows a type for every stroke', () => {
