@@ -102,9 +102,10 @@
     "kanji-cap": "Reviews a session",
     "kanji-lesson-cap": "New kanji a day",
     "kanji-cap-none": "No limit",
-    "kanji-brush": "Handwriting",
-    "kanji-brush-large": "Large brush",
-    "kanji-brush-letter": "Letter",
+    "kanji-style": "Writing style",
+    "kanji-style-line": "Plain line",
+    "kanji-style-large": "Thick brush",
+    "kanji-style-letter": "Thin brush",
     "kanji-arrows": "Direction arrows",
     "kanji-numbers": "Stroke numbers"
   },

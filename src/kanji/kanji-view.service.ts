@@ -4,14 +4,17 @@ import { Brush, STYLES } from './brush/style';
 
 const STORAGE_KEY = 'katsu.kanji-writing.view';
 
+/** What the pad writes with: a plain line, or one of the brushes. */
+export type WritingStyle = 'line' | Brush;
+
 interface StoredView {
   numbers?: boolean;
   arrows?: boolean;
-  brush?: string;
+  style?: string;
 }
 
 /** Numbers crowd a dense character; the arrows are quiet enough to leave on. */
-const DEFAULTS = { numbers: false, arrows: true, brush: 'large' as Brush };
+const DEFAULTS = { numbers: false, arrows: true, style: 'line' as WritingStyle };
 
 /**
  * How the learner likes the pad annotated. Kept in localStorage rather than with
@@ -25,12 +28,12 @@ export class KanjiViewService {
 
   private readonly numbersVisible = signal(this.stored.numbers);
   private readonly arrowsVisible = signal(this.stored.arrows);
-  private readonly brushChosen = signal(this.stored.brush);
+  private readonly styleChosen = signal(this.stored.style);
 
   readonly numbers = this.numbersVisible.asReadonly();
   readonly arrows = this.arrowsVisible.asReadonly();
-  /** The hand everything on a pad is written in. */
-  readonly brush = this.brushChosen.asReadonly();
+  /** What everything on a pad is written with. */
+  readonly style = this.styleChosen.asReadonly();
 
   toggleNumbers(): void {
     this.numbersVisible.set(!this.numbersVisible());
@@ -42,8 +45,8 @@ export class KanjiViewService {
     this.write();
   }
 
-  setBrush(brush: Brush): void {
-    this.brushChosen.set(brush);
+  setStyle(style: WritingStyle): void {
+    this.styleChosen.set(style);
     this.write();
   }
 
@@ -54,7 +57,7 @@ export class KanjiViewService {
         JSON.stringify({
           numbers: this.numbersVisible(),
           arrows: this.arrowsVisible(),
-          brush: this.brushChosen(),
+          style: this.styleChosen(),
         }),
       );
     } catch {
@@ -63,14 +66,14 @@ export class KanjiViewService {
   }
 }
 
-function read(): { numbers: boolean; arrows: boolean; brush: Brush } {
+function read(): { numbers: boolean; arrows: boolean; style: WritingStyle } {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     const view = stored ? (JSON.parse(stored) as StoredView) : {};
     return {
       numbers: view.numbers ?? DEFAULTS.numbers,
       arrows: view.arrows ?? DEFAULTS.arrows,
-      brush: view.brush && Object.hasOwn(STYLES, view.brush) ? (view.brush as Brush) : DEFAULTS.brush,
+      style: view.style && Object.hasOwn(STYLES, view.style) ? (view.style as Brush) : DEFAULTS.style,
     };
   } catch {
     return { ...DEFAULTS };

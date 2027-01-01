@@ -256,10 +256,10 @@ altogether, however badly it goes.
 
 - **Drawing** — `components/stroke-pad.component.ts`. A square that takes
   pointer input (touch, pen and mouse), shows the ink under your finger, the
-  strokes you already wrote, and whatever hints are switched on. The ink is on a
-  canvas (see [The brush](#the-brush)), between an SVG with the grid and the
-  example and one with the hints, arrows and numbers. A stroke draws
-  itself in the time its own length deserves - `strokeTraceMs()` puts a dot down
+  strokes you already wrote, and whatever hints are switched on. The ink is a
+  plain line, or brushwork on a canvas (see [The brush](#the-brush)) between an
+  SVG with the grid and the example and one with the hints, arrows and numbers.
+  A stroke draws itself in the time its own length deserves - `strokeTraceMs()` puts a dot down
   in a flick and gives a long sweep close to a second - so it reads like a hand
   writing rather than a metronome.
 - **Demonstrating** — `components/stroke-demo.component.ts` writes a whole kanji
@@ -471,11 +471,12 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \
 
 ## The brush
 
-Ink is written with a simulated hair brush, in `brush/`. How it works and how to
+Besides the plain line, which is the default, a pad can write with a simulated
+hair brush, in `brush/`. How it works and how to
 tune it is in [lab/brush](../../lab/brush/README.md), a page and a PNG renderer
 on the same code. In the app three things matter:
 
-- **Everything on a pad follows the brush's composition**, not KanjiVG's own
+- **With a brush, everything on a pad follows its composition**, not KanjiVG's own
   lines: the example, the hints, the arrows and the numbers climb with it. The
   matcher still judges against KanjiVG. `brush/brush.spec.ts` holds every stroke
   of the deck to being accepted where the brush lays it, so tracing what is
@@ -483,10 +484,11 @@ on the same code. In the app three things matter:
 - **The learner's own ink knows nothing about the stroke that was due.** Given
   its type, the brush would add the hook that was forgotten.
 - `brush/surface.ts` owns the canvas. A new stroke is added to what has dried;
-  only undo, another hand or a wrong stroke at the reveal draws it all again.
+  only undo, another brush or a wrong stroke at the reveal draws it all again.
 
-The hand, large brush or letter, is chosen on the options page and remembered by
-`kanji-view.service.ts`.
+The writing style (plain line, thick brush or thin brush) is chosen on the
+options page and remembered by `kanji-view.service.ts`. The thick one is `large`
+in the code and the thin one `letter`, after the hands they imitate.
 
 ## Regenerating the stroke data
 

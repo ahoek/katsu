@@ -4,7 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   NgZone,
-  afterNextRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -107,6 +107,7 @@ const pathOf = (line: readonly Point[]): string =>
       [class.pad--complete]="feedback() === 'complete'"
       [class.pad--interactive]="interactive()"
       [class.pad--taking]="taking()"
+      [class.pad--namesake]="finishedNamesake()"
       [style.--kanji-trace-duration]="traceMs() + 'ms'"
     >
       <!-- Under the ink. -->
@@ -126,8 +127,10 @@ const pathOf = (line: readonly Point[]): string =>
 
       <!-- The ink, and over it the colour that says a stroke counted, or which
            ones did not: where the stroke is, not in a line underneath. -->
-      <canvas #ink aria-hidden="true"></canvas>
-      <canvas #glow class="glow" aria-hidden="true"></canvas>
+      @if (brush()) {
+        <canvas #ink aria-hidden="true"></canvas>
+        <canvas #glow class="glow" aria-hidden="true"></canvas>
+      }
 
       <svg
         class="over"
@@ -139,9 +142,20 @@ const pathOf = (line: readonly Point[]): string =>
         (pointerup)="finish($event)"
         (pointercancel)="cancel()"
       >
-        <!-- A hint is a note, so it is a line in the colour of notes. A
-             demonstration is written with the brush instead. -->
-        @if (interactive() && showStroke() && currentPath()) {
+        @if (!brush()) {
+          @for (path of lines(); track $index) {
+            <path
+              class="ink"
+              [class.ink--landed]="$last && accepted()"
+              [class.ink--off]="offStrokes().includes($index)"
+              [attr.d]="path"
+            />
+          }
+        }
+
+        <!-- A hint is a note, so it is a line in the colour of notes. The brush
+             writes a demonstration itself. -->
+        @if (showStroke() && currentPath() && (interactive() || !brush())) {
           <!-- Re-created on every replay so the drawing animation restarts. -->
           @for (key of [replay()]; track key) {
             <path class="guide-stroke" [attr.d]="currentPath()" pathLength="100" />
@@ -179,6 +193,10 @@ const pathOf = (line: readonly Point[]): string =>
              where stroke 6 is. -->
         @for (fault of faults(); track fault.stroke) {
           <text class="fault" [attr.x]="fault.x" [attr.y]="fault.y" aria-hidden="true">{{ fault.stroke }}</text>
+        }
+
+        @if (livePath(); as path) {
+          <path class="live" [attr.d]="path" />
         }
       </svg>
     </div>
@@ -244,6 +262,10 @@ const pathOf = (line: readonly Point[]): string =>
 
     .pad--complete {
       animation: settle .5s ease-out;
+
+      .ink {
+        animation: finished .7s ease-out;
+      }
     }
 
     .grid {
@@ -267,6 +289,36 @@ const pathOf = (line: readonly Point[]): string =>
       stroke: var(--app-color-paper-rule);
       stroke-width: 5;
       opacity: .3;
+    }
+
+    .ink {
+      stroke: var(--app-color-ink);
+      stroke-width: 5.5;
+    }
+
+    // Gated on the whole character being on the paper rather than on the
+    // writing flow's own "complete": a demonstration never sets that, and this
+    // is the page where 活 is watched being written.
+    .pad--namesake .ink {
+      animation: alive 2.4s ease-in-out .35s;
+    }
+
+    // Plays once, when the path is created: a stroke lands green and thickens
+    // for a moment, then dries into ink like the ones before it.
+    .ink--landed {
+      animation: land .45s ease-out;
+    }
+
+    // A stroke pointed out as gone wrong, semi-transparent so the model's
+    // stroke stays readable through it for the comparison.
+    .ink--off {
+      stroke: var(--app-color-ink-off);
+      opacity: .65;
+    }
+
+    .live {
+      stroke: var(--app-color-ink-wet);
+      stroke-width: 5.5;
     }
 
     .guide-stroke {
@@ -321,6 +373,22 @@ const pathOf = (line: readonly Point[]): string =>
       75% { transform: translateX(6px); }
     }
 
+    @keyframes land {
+      0% { stroke: var(--app-color-ink-good); stroke-width: 8; }
+      45% { stroke: var(--app-color-ink-good); stroke-width: 6.5; }
+      100% { stroke: var(--app-color-ink); stroke-width: 5.5; }
+    }
+
+    @keyframes finished {
+      0%, 60% { stroke: var(--app-color-ink-good); }
+      100% { stroke: var(--app-color-ink); }
+    }
+
+    // 活: lively. The ink drifts to the wordmark's own colour and back again.
+    @keyframes alive {
+      35%, 65% { stroke: var(--ink-yu-yake-deep); }
+    }
+
     // The whole square breathes out once. Small on purpose: the character has
     // to stay readable through it, since reading it back is half the reward.
     @keyframes settle {
@@ -328,9 +396,14 @@ const pathOf = (line: readonly Point[]): string =>
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .guide-stroke, .start, .pad--wrong, .pad--complete {
+      .guide-stroke, .start, .pad--wrong, .pad--complete, .ink--landed {
         animation-duration: .01ms;
         animation-iteration-count: 1;
+      }
+
+      // Not a nicety: without it the success colour is the last frame drawn.
+      .pad--complete .ink, .ink--landed, .pad--namesake .ink {
+        animation: none;
       }
     }
   `,
@@ -423,15 +496,24 @@ export class StrokePadComponent {
   private readonly view = inject(KanjiViewService);
   private readonly zone = inject(NgZone);
 
-  private readonly inkCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('ink');
-  private readonly glowCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('glow');
+  private readonly inkCanvas = viewChild<ElementRef<HTMLCanvasElement>>('ink');
+  private readonly glowCanvas = viewChild<ElementRef<HTMLCanvasElement>>('glow');
   private readonly surface = signal<InkSurface | undefined>(undefined);
 
-  /** The stroke under the finger. Not a signal: only the canvas follows it. */
+  /** The brush to write with, or nothing when the pad writes a plain line. */
+  protected readonly brush = computed(() => {
+    const style = this.view.style();
+    return style === 'line' ? undefined : STYLES[style];
+  });
+
+  /** The stroke under the finger. Not a signal: a brush follows it on canvas. */
   private drawing: DrawnPoint[] = [];
   private frame = 0;
 
-  private readonly hand = computed<Hand>(() => ({ style: STYLES[this.view.brush()], ink: INK, weight: 1 }));
+  /** The same stroke as a path, for the plain line. */
+  protected readonly livePath = signal('');
+
+  private readonly hand = computed<Hand>(() => ({ style: this.brush() ?? STYLES.large, ink: INK, weight: 1 }));
 
   private readonly seed = computed(() => seedOf(this.strokes()));
 
@@ -439,7 +521,18 @@ export class StrokePadComponent {
   private readonly model = computed(() =>
     modelOf({ strokes: this.strokes(), types: this.types() }, this.hand(), this.seed()));
 
-  protected readonly paths = computed(() => this.model().lines.map(pathOf));
+  protected readonly paths = computed<readonly string[]>(() =>
+    this.brush() ? this.model().lines.map(pathOf) : this.strokes());
+
+  /** What is written so far, as plain lines. */
+  protected readonly lines = computed<readonly string[]>(() =>
+    this.drawn().length ? this.drawn().map(pathOf) : this.strokes().slice(0, this.written()));
+
+  protected readonly accepted = computed(() =>
+    this.feedback() === 'correct' || this.feedback() === 'complete');
+
+  protected readonly finishedNamesake = computed(() =>
+    this.namesake() && this.written() >= this.strokes().length);
 
   private readonly modelInks = computed<readonly Ink[]>(() => {
     const model = this.model();
@@ -498,8 +591,8 @@ export class StrokePadComponent {
    */
   protected readonly visibleNumbers = computed(() => {
     const drawing = this.showStroke() && this.currentPath() ? 1 : 0;
-    const { climb } = this.model();
-    return this.numbers().slice(0, this.written() + drawing).map(number => climbed(number, climb));
+    const numbers = this.numbers().slice(0, this.written() + drawing);
+    return this.brush() ? numbers.map(number => climbed(number, this.model().climb)) : numbers;
   });
 
   protected readonly currentPath = computed(() => this.paths()[this.written()] ?? '');
@@ -509,25 +602,30 @@ export class StrokePadComponent {
 
   protected readonly replay = computed(() => `${this.written()}-${this.replayCount()}`);
 
-  protected readonly startPoint = computed<Point | undefined>(() => this.model().lines[this.written()]?.[0]);
+  protected readonly startPoint = computed<Point | undefined>(() =>
+    this.currentPath() ? flattenPath(this.currentPath())[0] : undefined);
 
   constructor() {
-    const destroyed = inject(DestroyRef);
-    afterNextRender(() => {
+    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
+
+    // The canvases come and go with the style, which can change while the page
+    // waits behind the options.
+    afterRenderEffect(onCleanup => {
+      const canvas = this.inkCanvas()?.nativeElement;
+      const glow = this.glowCanvas()?.nativeElement;
       // No canvas to draw on in a test, and nothing there to look at it.
-      if (typeof ResizeObserver === 'undefined') {
+      if (!canvas || !glow || typeof ResizeObserver === 'undefined') {
         return;
       }
-      const canvas = this.inkCanvas().nativeElement;
-      const surface = new InkSurface(canvas, this.glowCanvas().nativeElement);
+      const surface = new InkSurface(canvas, glow);
       const observer = new ResizeObserver(([entry]) =>
         this.zone.runOutsideAngular(() => surface.fit(entry.contentRect.width)));
       observer.observe(canvas);
       this.zone.runOutsideAngular(() => surface.fit(canvas.clientWidth));
-      destroyed.onDestroy(() => {
+      onCleanup(() => {
         observer.disconnect();
-        cancelAnimationFrame(this.frame);
         surface.destroy();
+        this.surface.set(undefined);
       });
       this.surface.set(surface);
     });
@@ -536,14 +634,17 @@ export class StrokePadComponent {
     // one is begun.
     effect(() => {
       const surface = this.surface();
+      if (!surface) {
+        return;
+      }
       const inks = this.inks();
       const off = this.offStrokes();
       const next = this.demonstrated();
       this.replay();
       this.zone.runOutsideAngular(() => untracked(() => {
-        surface?.write(inks, off, this.glowNow());
+        surface.write(inks, off, this.glowNow());
         if (next) {
-          surface?.trace(next, this.traceMs());
+          surface.trace(next, this.traceMs());
         }
       }));
     });
@@ -578,6 +679,10 @@ export class StrokePadComponent {
         this.drawing.push(point);
       }
     }
+    if (!this.brush()) {
+      this.livePath.set(pathOf(this.drawing));
+      return;
+    }
     this.zone.runOutsideAngular(() => {
       this.frame ||= requestAnimationFrame(() => {
         this.frame = 0;
@@ -610,6 +715,7 @@ export class StrokePadComponent {
    */
   private putDown(): void {
     this.drawing = [];
+    this.livePath.set('');
     this.zone.runOutsideAngular(() => {
       cancelAnimationFrame(this.frame);
       this.frame = requestAnimationFrame(() => {
@@ -650,7 +756,7 @@ export class StrokePadComponent {
       case 'complete':
         return FINISHED;
       default:
-        return this.namesake() && this.written() >= this.strokes().length ? ALIVE : undefined;
+        return this.finishedNamesake() ? ALIVE : undefined;
     }
   }
 
