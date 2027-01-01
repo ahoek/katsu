@@ -84,16 +84,19 @@ export function leant(lines: Point[][], types: readonly string[]): Point[][] {
   });
 }
 
-/** A steep ㇒ or ㇓, the left of 月, is drawn stiff as well; a hand swings it out at the end. */
+/**
+ * KanjiVG cuts its ㇒ short and keeps it stiff: 父 and 月 stand on tiptoe. A hand
+ * swings it out to the left, flatter towards the end.
+ */
 export function swung(lines: Point[][], types: readonly string[]): Point[][] {
   return lines.map((line, i) => {
     const a = line[0];
     const b = line[line.length - 1];
     const fall = b.y - a.y;
-    if (!/[㇒㇓]/.test(types[i] ?? '') || fall < 45 || a.x - b.x > fall * 0.3) {
+    if (!/[㇒㇓]/.test(types[i] ?? '') || fall < 26 || b.x > a.x) {
       return line;
     }
-    const reach = Math.min(fall * 0.065, Math.max(0, b.x - 7));
+    const reach = Math.min(distance(a, b) * 0.085, Math.max(0, b.x - 6));
     return line.map(p => ({ x: p.x - reach * Math.max(0, (p.y - a.y) / fall) ** 3, y: p.y }));
   });
 }

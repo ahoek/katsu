@@ -351,8 +351,8 @@ function carryThrough(points: Point[], ending: Ending, corners: Corner[], w: num
     to = { x: corner.x + (end.x - corner.x) * long, y: corner.y + (end.y - corner.y) * long };
     pull = 0.12;
   } else if (ending === 'foot') {
-    from = Math.round(Math.max((points.length - 1) * 0.66, points.length - 1 - w * 1.4 / STEP));
-    to = { x: end.x + w * 0.9, y: end.y + w * (0.3 + 0.5 * lying) };
+    from = Math.round(Math.max((points.length - 1) * (0.66 - 0.16 * lying), points.length - 1 - w * (1.4 + 2.4 * lying) / STEP));
+    to = { x: end.x + w * 0.9, y: end.y + w * (0.3 + 0.4 * lying) };
     pull = 0;
   } else {
     return points;
@@ -475,7 +475,9 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
         keys.push({ s: mid, ...midBody, press: midBody.press * 0.93, speed: pace * 1.18 });
       }
       if (!lean) {
-        keys.push({ s: trail, ...trailBody, speed: pace });
+        // Into the flick of 九 a level stroke swells; it does not arrive thin and stop.
+        const swell = hookFrom !== undefined && i === marks.length - 1 ? Math.max(0, 0.94 - trailBody.press) : 0;
+        keys.push({ s: trail, ...trailBody, press: trailBody.press + swell, speed: pace });
       }
       if (i < marks.length - 1) {
         const into = bodyOf(headingAt(Math.min(to + w * 0.6, length)));
@@ -530,8 +532,8 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
     }
     case 'dot': {
       const left = Math.abs(headingAt(length * 0.5)) > 90;
-      keys.push({ s: tail * 0.45, press: 0.88, lean: left ? 64 : 46, anchor: 0.42, speed: 40 });
-      keys.push({ s: tail, press: 1.12, lean: left ? 66 : 50, anchor: 0.6, speed: 18 });
+      keys.push({ s: tail * 0.45, press: left ? 0.7 : 0.88, lean: left ? 78 : 46, anchor: left ? 0.5 : 0.42, speed: 40 });
+      keys.push({ s: tail, press: left ? 0.96 : 1.12, lean: left ? 96 : 50, anchor: 0.6, speed: 18 });
       break;
     }
   }

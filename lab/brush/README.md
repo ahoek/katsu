@@ -28,10 +28,14 @@ Two hands write the same strokes (`style.ts`): `LARGE`, one big brush on 半紙,
 
 - KanjiVG is drawn nearly square, so level strokes are made to climb and a last
   upright is carried further down.
-- The ㇏ of 人 slides up its ㇒ (`leant`), and the left of 月 swings out (`swung`).
+- The ㇏ of 人 slides up its ㇒ (`leant`), and a ㇒ swings out further to the left
+  than KanjiVG draws it (`swung`).
 - A stroke is only as heavy as the room beside it allows. Without that the left
   half of 新 or 親 clogs.
 
 Weight and texture were compared by eye with photographs of お手本 on 半紙. A
 textbook face is about half as heavy as a real brush, which is what held the
 first attempt (branch `kanji-brush-strokes`) back.
+
+Proportions and endings were checked for the whole deck against the textbook face
+Kyokasho and the brush faces BiauKai and Weibei, all three part of macOS.
