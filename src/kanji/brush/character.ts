@@ -30,7 +30,7 @@ export interface Model {
 
 /** Ink left for stroke `index`: the brush is dipped again every few strokes. */
 export function wetness(index: number, hand: Hand): number {
-  return Math.min(1.15, hand.ink * hand.style.wet) * (1 - (index % 5) * 0.07);
+  return Math.min(1.15, hand.ink * hand.style.wet) * (1 - (index % 5) * 0.045);
 }
 
 export function modelOf(character: Skeleton, hand: Hand, seed: number): Model {

@@ -66,6 +66,15 @@ describe('the brush', () => {
     expect(Math.abs(left.y - right.y)).toBeLessThan(5);
   });
 
+  it.each(hands)('keeps every stroke on the sheet: %s', (_, hand) => {
+    for (const name of '十中千牛申') {
+      const model = modelOf(kanji(name), hand, 1);
+      const last = model.lines.length - 1;
+      const end = modelPoses(model, hand, last, 1).at(-1)!;
+      expect(end.y + model.width * model.weights[last] * 0.6).toBeLessThan(109);
+    }
+  });
+
   it('slides the ㇏ of 人 up its ㇒, but leaves the one of 夫 on the crossing', () => {
     const moved = (name: string) => {
       const { strokes, types } = kanji(name);

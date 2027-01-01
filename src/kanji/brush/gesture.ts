@@ -380,6 +380,14 @@ function carryThrough(points: Point[], ending: Ending, corners: Corner[], w: num
   return [...points.slice(0, from), ...tail];
 }
 
+/** The same line, drawn on for `reach` the way it was going. */
+function carriedOn(line: readonly Point[], reach: number): Point[] {
+  const end = line[line.length - 1];
+  const from = line[Math.floor(line.length * 0.6)];
+  const span = distance(from, end) || 1;
+  return [...line, { x: end.x + (end.x - from.x) / span * reach, y: end.y + (end.y - from.y) / span * reach }];
+}
+
 export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] {
   const { type, width: w, open = false, style = LARGE, crowd = 0 } = options;
   const level = style.level[0] + (style.level[1] - style.level[0]) * crowd;
@@ -394,8 +402,11 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
   const line = rawLength < 1.5
     ? [raw[0], { x: raw[0].x + w * 0.35, y: raw[0].y + w * 0.4 }]
     : raw;
-  const count = Math.max(3, Math.round(polylineLength(line) / STEP) + 1);
-  let points = steady(resample(line, count), 0.9);
+  // The bottom of 金 at the left of 針: a level stroke on a slope, not a flick.
+  const rising = type?.includes('㇀/㇐') ?? false;
+  const path = rising && !open ? carriedOn(line, w * 0.75) : line;
+  const count = Math.max(3, Math.round(polylineLength(path) / STEP) + 1);
+  let points = steady(resample(path, count), 0.9);
   const corners = cornersOf(points, w, type ? 42 : 56);
   let ending = endingOf(type, points, corners, (points.length - 1) * STEP, w);
   if (!type && (open || options.flung === false) && ending !== 'dot' && ending !== 'hook') {
@@ -472,7 +483,9 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       if (!lean && span > w * 2.6) {
         const mid = (from + to) / 2;
         const midBody = bodyOf(headingAt(Math.min(mid, length)));
-        keys.push({ s: mid, ...midBody, press: midBody.press * 0.93, speed: pace * 1.18 });
+        // A long upright carries the character: steady and full, where a level one may hurry.
+        const upright = Math.abs(Math.sin(headingAt(Math.min(mid, length)) * Math.PI / 180)) ** 4;
+        keys.push({ s: mid, ...midBody, press: midBody.press * (0.93 + 0.05 * upright), speed: pace * (1.18 - 0.36 * upright) });
       }
       if (!lean) {
         // Into the flick of 九 a level stroke swells; it does not arrive thin and stop.
@@ -505,6 +518,12 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       const from = type ? marks[marks.length - 2] : Math.max(marks[marks.length - 2], tail - w * 5.5);
       const span = tail - from;
       const base = bodyOf(headingAt(from + span * 0.5));
+      if (rising) {
+        keys.push({ s: from + span * 0.6, press: base.press * 0.95, lean: base.lean, anchor: 0.5, speed: pace * 0.9 });
+        keys.push({ s: from + span * 0.85, press: base.press * 0.7, lean: base.lean + 2, anchor: 0.48, speed: pace });
+        keys.push({ s: tail, press: 0.24, lean: base.lean + 4, anchor: 0.46, speed: pace * 1.2 });
+        break;
+      }
       keys.push({ s: from + span * 0.5, press: base.press * 0.82, lean: base.lean + 4, anchor: 0.5, speed: pace * 1.15 });
       keys.push({ s: from + span * 0.78, press: base.press * 0.5, lean: base.lean + 6, anchor: 0.49, speed: pace * 1.4 });
       keys.push({ s: tail, press: 0.08, lean: base.lean + 8, anchor: 0.48, speed: pace * 1.75 });

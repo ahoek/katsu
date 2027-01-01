@@ -48,7 +48,9 @@ export function composed(lines: readonly Point[][], climb: number, style: Style,
     // Not below a hook: 手 ends on its way up.
     const falling = b.y > moved[moved.length - 2].y;
     if (falling && i === lines.length - 1 && b.y - a.y > 38 && Math.abs(b.x - a.x) < 5 && b.y > 80 && b.y < 101) {
-      moved.push({ x: b.x, y: b.y + 4 });
+      // As far as the sheet allows: the brush itself reaches half its width further.
+      const room = 105 - style.width(lines.length) * 0.63 - b.y;
+      moved.push({ x: b.x, y: b.y + Math.min(4, Math.max(0.1, room)) });
     }
     return moved;
   });
@@ -147,6 +149,11 @@ export function weightsOf(lines: readonly Point[][], width: number, style: Style
     rooms.sort((a, b) => a - b);
     const room = rooms[2] / width;
     const fit = Math.min(1.14, Math.max(0.68, 0.48 + room * 0.27));
-    return 1 + (fit - 1) * style.balance;
+    // The long upright of 針 is its backbone; among many thin strokes it has to stand out.
+    const a = line[0];
+    const b = line[line.length - 1];
+    const backbone = fit > 1 && b.y - a.y > 65 && Math.abs(b.x - a.x) < 8;
+    const extra = backbone ? 0.2 * Math.min(1, Math.max(0, (lines.length - 3) / 7)) : 0;
+    return 1 + (fit - 1 + extra) * style.balance;
   });
 }
