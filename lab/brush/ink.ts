@@ -61,7 +61,8 @@ function bristlesOf(seed: number): Bristles {
     across[i] = bestB;
     // Hair hangs together in tufts, and a tuft runs dry as one.
     const tuft = noise(bestA * 3.2 + 7, bestB * 4.5 + 7, seed);
-    load[i] = 0.35 + 1.3 * tuft * tuft + 0.35 * next();
+    // The point is thin but it is where the ink runs to.
+    load[i] = (0.6 + 0.6 * tuft + 0.25 * next()) * (0.75 + 0.9 * Math.pow(1 - bestA, 2));
     lift[i] = 0.02 + 0.2 * noise(bestA * 2 + 31, bestB * 5 + 31, seed + 5) * next();
     stray[i] = next();
   }
@@ -103,6 +104,7 @@ export class InkLayer {
     const hair = brushes.get(key) ?? bristlesOf(key * 977 + 11);
     brushes.set(key, hair);
 
+    let run = 0;
     for (let n = from; n < to; n++) {
       const pose = poses[n];
       if (pose.press < 0.02) {
@@ -123,6 +125,13 @@ export class InkLayer {
       const speed = step / pose.dwell;
       const dose = 30 * step / 80 * Math.pow(80 / speed, 0.62) / Math.pow(Math.max(0.12, pose.press), 0.86) * wet;
 
+      // What a fast, light or spent brush does is open up into its hairs: 飛白.
+      run = n * 0.16;
+      const dry = Math.min(1, Math.max(0,
+        (speed - 95) / 190 + (1 - wet) * 0.9 + run * 0.0022 + Math.max(0, 0.45 - pose.press) * 0.5 - 0.06));
+      const dx = step > 0 ? (pose.x - before.x) / step : 1;
+      const dy0 = step > 0 ? (pose.y - before.y) / step : 0;
+
       const radius = (0.3 + 0.16 * Math.min(1, pose.press)) * scale * Math.sqrt(width / 9);
       const reach = 1 / (radius * radius);
       const share = dose * length * half * 2 * 0.72 * scale * scale / (BRISTLES / 2) * reach * 0.95;
@@ -138,7 +147,15 @@ export class InkLayer {
         const across = (hair.across[i] + sway) * half;
         const x = (tipX + cos * along - sin * across) * scale;
         const y = (tipY + sin * along + cos * across) * scale;
-        const amount = share * hair.load[i];
+        let amount = share * hair.load[i];
+        if (dry > 0) {
+          // The same hairs run over the same line, so what is missing is a line.
+          const track = (x / scale - pose.x) * -dy0 + (y / scale - pose.y) * dx;
+          const streak = noise(track * 3.1 + 50, run * 0.05 + 9, seed) * 0.62
+            + noise(track * 7.3 + 90, run * 0.11 + 9, seed + 1) * 0.38;
+          const open = Math.min(1, Math.max(0, (streak - 0.16 - dry * 0.42) * 6));
+          amount *= 1 - dry * 0.45 - (1 - open) * Math.min(1, dry * 2.6) * 0.55;
+        }
 
         const x0 = Math.max(0, Math.ceil(x - radius));
         const x1 = Math.min(size - 1, Math.floor(x + radius));
@@ -280,7 +297,7 @@ export class Sheet {
 }
 
 function coverOf(soak: number, tooth: number): number {
-  return smooth((soak - 0.22 - tooth * 0.95) / (0.28 + soak * 0.12));
+  return smooth((soak - 0.3 - tooth * 0.62) / (0.3 + soak * 0.12));
 }
 
 function depthOf(soak: number): number {

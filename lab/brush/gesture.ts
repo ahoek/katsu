@@ -150,7 +150,7 @@ function bodyOf(heading: number): Pick<Key, 'press' | 'lean' | 'anchor'> {
   const down = Math.abs(Math.sin(heading * Math.PI / 180));
   const left = heading > 90 || heading < -90 ? down : 0;
   return {
-    press: 0.74 + 0.24 * down - 0.1 * left,
+    press: 0.78 + 0.21 * down - 0.1 * left,
     lean: 47 - 6 * down + 14 * left,
     anchor: 0.5,
   };
@@ -185,6 +185,55 @@ function keyAt(keys: readonly Key[], s: number, field: keyof Key): number {
   return keys[keys.length - 1][field];
 }
 
+/** Where the foot of a 磔 turns to leave, measured back from its end. */
+const kneeOf = (length: number, w: number) => Math.max(length - w * 1.75, length * 0.62);
+
+/**
+ * KanjiVG stops where the skeleton stops; a brush leaves the paper further on.
+ * A はね is thrown clear of its stroke and a 磔 is drawn out sideways.
+ */
+function carryThrough(points: Point[], ending: Ending, corners: Corner[], w: number): Point[] {
+  const end = points[points.length - 1];
+  let from: number;
+  let to: Point;
+  let pull: number;
+  if (ending === 'hook') {
+    from = Math.round(corners[corners.length - 1].s / STEP);
+    const corner = points[from];
+    const reach = distance(corner, end);
+    const long = clamp(reach, w * 1.45, w * 2.1) / Math.max(0.5, reach);
+    to = { x: corner.x + (end.x - corner.x) * long, y: corner.y + (end.y - corner.y) * long };
+    pull = 0.12;
+  } else if (ending === 'foot') {
+    from = Math.round((points.length - 1) * 0.84);
+    to = { x: end.x + w * 0.62, y: end.y + w * 0.08 };
+    pull = 0;
+  } else {
+    return points;
+  }
+  const a = points[from];
+  const span = distance(a, to);
+  const count = Math.max(2, Math.round(span / STEP));
+  const before = points[Math.max(0, from - 6)];
+  const inX = (a.x - before.x) / (6 * STEP);
+  const inY = (a.y - before.y) / (6 * STEP);
+  // Leaves the way it was going and bends to where it ends.
+  const c = ending === 'foot'
+    ? { x: a.x + inX * span * 0.42, y: a.y + inY * span * 0.42 }
+    : { x: (a.x + to.x) / 2 - (to.y - a.y) * pull, y: (a.y + to.y) / 2 + (to.x - a.x) * pull };
+  const curve: Point[] = [];
+  for (let i = 0; i <= count; i++) {
+    const t = i / count;
+    const u = 1 - t;
+    curve.push({
+      x: u * u * a.x + 2 * u * t * c.x + t * t * to.x,
+      y: u * u * a.y + 2 * u * t * c.y + t * t * to.y,
+    });
+  }
+  const tail = resample(curve, Math.max(2, Math.round(polylineLength(curve) / STEP) + 1));
+  return [...points.slice(0, from), ...tail];
+}
+
 export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] {
   const { type, width: w, open = false } = options;
   const rawLength = polylineLength(raw);
@@ -196,12 +245,15 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
     ? [raw[0], { x: raw[0].x + w * 0.35, y: raw[0].y + w * 0.4 }]
     : raw;
   const count = Math.max(3, Math.round(polylineLength(line) / STEP) + 1);
-  const points = steady(resample(line, count), 0.9);
+  let points = steady(resample(line, count), 0.9);
+  const corners = cornersOf(points, w);
+  const ending = endingOf(type, points, corners, (points.length - 1) * STEP, w);
+  if (!open) {
+    points = carryThrough(points, ending, corners, w);
+  }
   const length = (points.length - 1) * STEP;
   const planned = open ? Math.max(length + w * 0.4, options.expected ?? length * 1.35) : length;
 
-  const corners = cornersOf(points, w);
-  const ending = endingOf(type, points, corners, length, w);
   const headingAt = (s: number) => {
     const i = clamp(Math.round(s / STEP), 0, points.length - 1);
     const r = Math.round(w * 0.25 / STEP);
@@ -234,10 +286,10 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       keys.push({ s: w * 0.3, press: 0.95 * small, lean: 50, anchor: 0.5, speed: 46 });
       break;
     case 'light':
-      keys.push({ s: 0, press: 0.3, lean: 52, anchor: 0.3, speed: 40 });
+      keys.push({ s: 0, press: 0.38, lean: 50, anchor: 0.4, speed: 40 });
       break;
     case 'dot':
-      keys.push({ s: 0, press: 0.3, lean: 42, anchor: 0.3, speed: 40 });
+      keys.push({ s: 0, press: 0.4, lean: 42, anchor: 0.34, speed: 40 });
       break;
   }
 
@@ -295,24 +347,24 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       break;
     }
     case 'foot': {
-      const knee = Math.max(tail - w * 1.5, tail * 0.66);
-      keys.push({ s: tail * 0.3, press: 0.56, lean: 64, anchor: 0.34, speed: pace * 0.9 });
-      keys.push({ s: knee, press: 1.24, lean: 80, anchor: 0.3, speed: 36 });
-      keys.push({ s: knee + (tail - knee) * 0.5, press: 0.84, lean: 82, anchor: 0.26, speed: 60 });
-      keys.push({ s: tail, press: 0.05, lean: 84, anchor: 0.2, speed: pace * 1.5 });
+      const knee = kneeOf(tail, w);
+      keys.push({ s: knee * 0.45, press: 0.66, lean: 62, anchor: 0.38, speed: pace * 0.9 });
+      keys.push({ s: knee, press: 1.2, lean: 76, anchor: 0.34, speed: 36 });
+      keys.push({ s: knee + (tail - knee) * 0.5, press: 0.78, lean: 76, anchor: 0.3, speed: 70 });
+      keys.push({ s: tail, press: 0.03, lean: 74, anchor: 0.25, speed: pace * 2 });
       break;
     }
     case 'hook': {
       const from = hookFrom!;
-      keys.push({ s: from, press: 1.02, lean: 48, anchor: 0.55, speed: 20 });
-      keys.push({ s: from + (tail - from) * 0.45, press: 0.62, lean: 50, anchor: 0.5, speed: 60 });
+      keys.push({ s: from, press: 1.04, lean: 48, anchor: 0.55, speed: 20 });
+      keys.push({ s: from + (tail - from) * 0.4, press: 0.68, lean: 46, anchor: 0.5, speed: 60 });
       keys.push({ s: tail, press: 0.03, lean: 50, anchor: 0.45, speed: 190 });
       break;
     }
     case 'dot': {
       const left = Math.abs(headingAt(length * 0.5)) > 90;
-      keys.push({ s: tail * 0.45, press: 0.78, lean: left ? 64 : 46, anchor: 0.42, speed: 40 });
-      keys.push({ s: tail, press: 1.02, lean: left ? 66 : 50, anchor: 0.6, speed: 18 });
+      keys.push({ s: tail * 0.45, press: 0.88, lean: left ? 64 : 46, anchor: 0.42, speed: 40 });
+      keys.push({ s: tail, press: 1.12, lean: left ? 66 : 50, anchor: 0.6, speed: 18 });
       break;
     }
   }
