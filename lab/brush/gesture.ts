@@ -300,7 +300,8 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
   const opening = openingOf(type, start, ending, planned < w * 3.2);
 
   const keys: Key[] = [];
-  const small = clamp(planned / (w * 2.6), 0.62, 1);
+  // A short stroke has no room to land, run and stop: the three grow alike.
+  const small = clamp(0.8 + planned / (w * 2.6) * 0.1 - 0.02, 0.84, 1);
   const pace = Math.min(104, 62 + planned * 0.6);
 
   // 起筆: the brush comes down on its tip and leans into its heel.

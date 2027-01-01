@@ -11,7 +11,7 @@ export interface Character {
 
 /** The brush is held finer the more strokes have to share the square. */
 export function brushWidth(strokes: number): number {
-  return Math.min(10.4, 4.1 + 15.5 / Math.pow(strokes + 1.2, 0.62));
+  return Math.min(10.4, 2.9 + 15.8 / Math.pow(strokes + 1.2, 0.56));
 }
 
 export interface Hand {

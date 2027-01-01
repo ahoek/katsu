@@ -134,7 +134,7 @@ export class InkLayer {
 
       // Where the brush rests, the ink closes over its hairs.
       const rest = Math.max(0, 1 - speed / 42);
-      const radius = (0.3 + 0.16 * Math.min(1, pose.press) + 0.2 * rest) * scale * Math.sqrt(width / 9);
+      const radius = (0.3 + 0.16 * Math.min(1, pose.press) + 0.26 * rest) * scale * Math.sqrt(width / 9);
       const reach = 1 / (radius * radius);
       const share = dose * length * half * 2 * 0.72 * scale * scale / (BRISTLES / 2) * reach * 0.95;
 
@@ -304,5 +304,5 @@ function coverOf(soak: number, tooth: number): number {
 }
 
 function depthOf(soak: number): number {
-  return 1 - Math.exp(-soak * 1.05);
+  return 1 - Math.exp(-soak * 0.86);
 }
