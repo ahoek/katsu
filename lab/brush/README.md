@@ -1,0 +1,27 @@
+# Brush lab
+
+Kanji written with a brush, worked out on its own before it goes into the app.
+
+```sh
+node lab/brush/build.mjs                                   # no npm install needed
+python3 -m http.server 4310 --directory lab/brush/dist     # the page to write on
+node lab/brush/dist/render.mjs out.png 永花道 620 3 0.85    # kanji, px, columns, ink
+```
+
+Nothing here draws the shape of a stroke. `gesture.ts` turns a line into what a
+hand does: where the brush is, how hard it is pressed, which way it leans, how
+fast it goes. `ink.ts` moves 460 hairs through that and lets the paper decide
+what sticks. The slanted landings, the shoulders and the torn ends follow.
+
+- The footprint is a drop that keeps pointing up and left. That one fact gives a
+  横 its slanted start and a 折れ its shoulder, so correct the lean or the
+  pressure before adding a shape.
+- Pressing harder must not lift the top edge: the tip stays on it and the heel
+  goes out (`edge`).
+- Stroke types are tuned one by one, in the `switch` on `ending` and `opening`.
+- A stroke still being written is planned with its expected length, so the
+  pressure is already right before it is finished.
+
+Weight and texture were compared by eye with photographs of お手本 on 半紙. A
+textbook face is about half as heavy as a real brush, which is what held the
+first attempt (branch `kanji-brush-strokes`) back.

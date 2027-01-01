@@ -56,8 +56,8 @@ const STEP = 0.16;
 
 const ENDINGS: Record<string, Ending> = {
   '㇀': 'sweep', '㇁': 'hook', '㇂': 'hook', '㇃': 'hook', '㇆': 'hook', '㇇': 'sweep',
-  '㇈': 'hook', '㇉': 'hook', '㇊': 'sweep', '㇋': 'sweep', '㇌': 'hook', '㇏': 'foot',
-  '㇒': 'sweep', '㇓': 'sweep', '㇔': 'dot', '㇖': 'hook', '㇙': 'sweep', '㇚': 'hook',
+  '㇈': 'hook', '㇉': 'hook', '㇊': 'hook', '㇋': 'sweep', '㇌': 'hook', '㇏': 'foot',
+  '㇒': 'sweep', '㇓': 'sweep', '㇔': 'dot', '㇖': 'hook', '㇙': 'hook', '㇚': 'hook',
   '㇛': 'dot', '㇝': 'foot', '㇟': 'hook', '㇠': 'hook', '㇡': 'hook', '㇢': 'hook',
 };
 
@@ -140,10 +140,10 @@ function endingOf(type: string | undefined, points: readonly Point[], corners: C
     }
   }
   const last = corners[corners.length - 1];
-  const hooked = last && length - last.s < Math.max(width * 2, 17) && last.angle > 60;
+  const hooked = last && length - last.s < (symbol ? Math.max(width * 3.4, 26) : Math.max(width * 2, 17)) && last.angle > 60;
   if (symbol) {
     const ending = ENDINGS[symbol] ?? 'stop';
-    return ending === 'hook' && !hooked ? 'stop' : ending;
+    return ending === 'hook' && !hooked ? ('㇙㇊'.includes(symbol) ? 'sweep' : 'stop') : ending;
   }
   const n = points.length - 1;
   const heading = degrees(points[Math.max(0, n - Math.round(length * 0.4 / STEP))], points[n]);
@@ -290,7 +290,7 @@ function carryThrough(points: Point[], ending: Ending, corners: Corner[], w: num
     from = Math.round(corners[corners.length - 1].s / STEP);
     const corner = points[from];
     const reach = distance(corner, end);
-    const long = clamp(reach, w * 1.6, w * 2.1) / Math.max(0.5, reach);
+    const long = Math.max(reach, w * 1.6) / Math.max(0.5, reach);
     to = { x: corner.x + (end.x - corner.x) * long, y: corner.y + (end.y - corner.y) * long };
     pull = 0.12;
   } else if (ending === 'foot') {

@@ -5,7 +5,7 @@ import { Character, linesOf, writeStroke } from './character';
 import { InkLayer, Paper, Sheet } from './ink';
 
 /** node dist/render.mjs out.png 永火木 [cell px] [columns] [ink] */
-const [out, text, cellArg = '460', columnsArg = '4', inkArg = '1'] = process.argv.slice(2);
+const [out, text, cellArg = '460', columnsArg = '4', inkArg = '0.85'] = process.argv.slice(2);
 const cell = Number(cellArg);
 const characters: Character[] = JSON.parse(readFileSync(new URL('./characters.json', import.meta.url), 'utf8'));
 const wanted = [...text].map(k => characters.find(c => c.kanji === k)!).filter(Boolean);
