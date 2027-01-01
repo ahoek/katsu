@@ -91,6 +91,12 @@
   }
 
   &__icon {
-    font-size: 1.1em;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 }

@@ -17,7 +17,7 @@
               @if (chip.glyph) {
                 <span class="chip__glyph" lang="ja" aria-hidden="true">{{chip.glyph}}</span>
               } @else {
-                <ion-icon class="chip__icon" [name]="chip.icon" aria-hidden="true"></ion-icon>
+                <svg class="chip__icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="chip.icon" /></svg>
               }
               {{chip.label|translate}}
             </button>
