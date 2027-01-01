@@ -1,35 +1,79 @@
+.summary {
+  display: grid;
+  gap: 12px;
+  max-width: 480px;
+  margin: 0 auto;
+  // Room to scroll the last card clear of the action bar
+  padding: 12px 16px calc(88px + env(safe-area-inset-bottom));
+}
+
+.flow-cta {
+  min-height: 44px;
+}
+
 .score {
-  max-width: 720px;
-  margin: 8px auto 0;
-  padding: 0 16px;
-  text-align: center;
-}
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
 
-.score__ring-wrap {
-  position: relative;
-  width: 132px;
-  margin: 8px auto 0;
-}
+  &__ring-wrap {
+    position: relative;
+    flex: none;
+    width: 88px;
+  }
 
-.score__ring {
-  display: block;
-  transform: rotate(-90deg);
-}
+  &__ring {
+    display: block;
+    transform: rotate(-90deg);
+  }
 
-.score__track,
-.score__value {
-  fill: none;
-  stroke-width: 10;
-}
+  &__track,
+  &__value {
+    fill: none;
+    stroke-width: 10;
+  }
 
-.score__track {
-  stroke: color-mix(in srgb, var(--ion-color-medium) 25%, transparent);
-}
+  &__track {
+    stroke: color-mix(in srgb, var(--ion-color-medium) 25%, transparent);
+  }
 
-.score__value {
-  stroke: var(--ion-color-success);
-  stroke-linecap: round;
-  animation: ring-sweep 900ms ease-out;
+  &__value {
+    stroke: var(--ion-color-success);
+    stroke-linecap: round;
+    animation: ring-sweep 900ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  &__count {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ion-color-medium);
+
+    strong {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--ion-text-color);
+    }
+  }
+
+  &__label {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  &__note {
+    margin: 2px 0 0;
+    font-size: .9rem;
+    color: var(--ion-color-medium);
+  }
 }
 
 // Sweep in from empty; 326.73 is the ring circumference
@@ -39,155 +83,96 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .score__value {
-    animation: none;
-  }
-}
-
-.score__count {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  font-size: 1.1rem;
-
-  strong {
-    font-size: 2rem;
-    font-weight: 600;
-  }
-}
-
-.score__total {
-  color: var(--ion-color-medium);
-}
-
-.score__text {
-  margin: 8px 0 0;
-  font-size: .9rem;
-  color: var(--ion-color-medium);
-}
-
-.stats {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--app-color-surface) 90%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  font-size: .9rem;
-  color: var(--ion-color-medium);
-
-  ion-icon {
-    font-size: 1.1rem;
-  }
-
-  &--correct ion-icon {
-    color: var(--ion-color-success);
-  }
-
-  &--incorrect ion-icon {
-    color: var(--ion-color-danger);
-  }
-}
-
-.answer-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 720px;
-  margin: 24px auto 16px;
-  padding: 0 16px;
-}
-
-.answer-card {
+.item {
+  min-width: 0;
   padding: 12px 16px;
-  border: 1px solid color-mix(in srgb, var(--ion-color-medium) 30%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--app-color-surface) 90%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 
-  &:hover {
-    border-color: var(--ion-color-primary);
+  &__question {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ion-text-color);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--app-color-link);
+      outline-offset: 4px;
+      border-radius: 4px;
+    }
   }
-}
 
-// The tappable part: question number and given answer, back to the question
-.answer-card__link {
-  appearance: none;
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--ion-text-color);
-  font-family: inherit;
-  font-size: 1rem;
-  text-align: start;
-  cursor: pointer;
-}
-
-.answer-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: .8rem;
-  color: var(--ion-color-medium);
-
-  ion-icon {
-    font-size: 1.2rem;
+  &__text {
+    flex: 1;
+    min-width: 0;
   }
-}
 
-.answer-card__number {
-  letter-spacing: .02em;
-}
+  &__word {
+    display: block;
+    font-size: 1.5rem;
+    // One height for words with furigana and words without
+    line-height: 1.9;
+  }
 
-.given-answer {
-  display: block;
-  margin-top: 2px;
-  font-size: 1.6rem;
-}
+  &__form {
+    display: block;
+    font-size: .9rem;
+    line-height: 1.4;
+    color: var(--ion-color-medium);
+  }
 
-.given-answer--skipped {
-  font-size: 1rem;
-  font-style: italic;
-  color: var(--ion-color-medium);
-}
+  &__go {
+    flex: none;
+    font-size: 16px;
+    color: var(--ion-color-medium);
+  }
 
-.correct .given-answer {
-  color: var(--ion-color-success);
-}
+  &__given {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 0;
+    font-size: 1.3rem;
+    color: var(--ion-color-medium);
 
-.incorrect .given-answer {
-  color: var(--ion-color-danger);
+    ion-icon {
+      flex: none;
+      font-size: 1.3rem;
+    }
+
+    &--correct {
+      color: var(--ion-color-success);
+    }
+
+    &--incorrect {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &__none {
+    font-size: 1rem;
+  }
+
+  // Under the given answer's text rather than its icon
+  &__answer {
+    margin-top: 8px;
+    padding-inline-start: calc(1.3rem + 8px);
+  }
+
+  &__label {
+    margin: 0;
+    font-size: .85rem;
+    color: var(--ion-color-medium);
+  }
 }
 
 .empty {
-  max-width: 720px;
-  margin: 16px auto;
-  padding: 0 16px;
-  color: var(--ion-color-medium);
-}
-
-.close-summary {
-  --background: var(--ion-color-primary-shade);
-  --border-radius: 999px;
-  display: block;
-  width: calc(100% - 32px);
-  max-width: 360px;
-  margin: 8px auto calc(10px + env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 16px;
 }

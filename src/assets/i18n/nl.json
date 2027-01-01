@@ -95,7 +95,11 @@
     "question": "Vraag",
     "correct": "Goed",
     "incorrect": "Fout",
-    "skipped": "Overgeslagen"
+    "skipped": "Overgeslagen",
+    "answered-correctly": "goed beantwoord",
+    "right-answer": "Juiste antwoord",
+    "no-answer": "Niets ingevuld",
+    "empty": "Je hebt nog geen vraag beantwoord."
   },
   "preferences": {
     "title": "Opties",

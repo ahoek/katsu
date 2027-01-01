@@ -95,7 +95,11 @@
     "question": "Question",
     "correct": "Correct",
     "incorrect": "Incorrect",
-    "skipped": "Skipped"
+    "skipped": "Skipped",
+    "answered-correctly": "answered correctly",
+    "right-answer": "Correct answer",
+    "no-answer": "Left empty",
+    "empty": "You have not answered a question yet."
   },
   "preferences": {
     "title": "Options",
