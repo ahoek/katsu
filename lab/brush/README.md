@@ -28,6 +28,7 @@ Two hands write the same strokes (`style.ts`): `LARGE`, one big brush on 半紙,
 
 - KanjiVG is drawn nearly square, so level strokes are made to climb and a last
   upright is carried further down.
+- The ㇏ of 人 slides up its ㇒ (`leant`), and the left of 月 swings out (`swung`).
 - A stroke is only as heavy as the room beside it allows. Without that the left
   half of 新 or 親 clogs.
 

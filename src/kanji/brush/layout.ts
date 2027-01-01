@@ -45,10 +45,56 @@ export function composed(lines: readonly Point[][], climb: number, style: Style,
     }));
     const a = moved[0];
     const b = moved[moved.length - 1];
-    if (i === lines.length - 1 && b.y - a.y > 38 && Math.abs(b.x - a.x) < 5 && b.y > 80 && b.y < 101) {
+    // Not below a hook: 手 ends on its way up.
+    const falling = b.y > moved[moved.length - 2].y;
+    if (falling && i === lines.length - 1 && b.y - a.y > 38 && Math.abs(b.x - a.x) < 5 && b.y > 80 && b.y < 101) {
       moved.push({ x: b.x, y: b.y + 4 });
     }
     return moved;
+  });
+}
+
+/** How far down a ㇒ the ㇏ leaning on it may start. */
+const LEAN = 0.4;
+
+/**
+ * KanjiVG lets the ㇏ of 人 start halfway down its ㇒, where a brush leaves the
+ * two short-legged. It slides up along the ㇒; its foot stays where it is.
+ */
+export function leant(lines: Point[][], types: readonly string[]): Point[][] {
+  return lines.map((line, i) => {
+    const post = lines[i - 1];
+    if (!types[i]?.includes('㇏') || !types[i - 1]?.includes('㇒')) {
+      return line;
+    }
+    const top = post[0].y;
+    const height = post[post.length - 1].y - top;
+    const at = (line[0].y - top) / height;
+    const start = post.reduce((a, b) => distance(a, line[0]) < distance(b, line[0]) ? a : b);
+    // In 大 or 夫 it starts where the strokes cross, and there it has to stay.
+    const crossed = lines.some((other, j) => j !== i && j !== i - 1 && other.some(p => distance(p, line[0]) < 7));
+    if (height < 50 || at < LEAN || at > 0.55 || distance(start, line[0]) > 4 || crossed) {
+      return line;
+    }
+    const goal = post.find(p => p.y >= top + height * LEAN)!;
+    return line.map((p, k) => {
+      const left = (1 - k / (line.length - 1)) ** 1.5;
+      return { x: p.x + (goal.x - start.x) * left, y: p.y + (goal.y - start.y) * left };
+    });
+  });
+}
+
+/** A steep ㇒ or ㇓, the left of 月, is drawn stiff as well; a hand swings it out at the end. */
+export function swung(lines: Point[][], types: readonly string[]): Point[][] {
+  return lines.map((line, i) => {
+    const a = line[0];
+    const b = line[line.length - 1];
+    const fall = b.y - a.y;
+    if (!/[㇒㇓]/.test(types[i] ?? '') || fall < 45 || a.x - b.x > fall * 0.3) {
+      return line;
+    }
+    const reach = Math.min(fall * 0.065, Math.max(0, b.x - 7));
+    return line.map(p => ({ x: p.x - reach * Math.max(0, (p.y - a.y) / fall) ** 3, y: p.y }));
   });
 }
 

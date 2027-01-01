@@ -2,7 +2,7 @@ import { Point } from '../stroke/geometry';
 import { flattenPath } from '../stroke/svg-path';
 import { Pose, posesOf } from './gesture';
 import { InkLayer, Sheet } from './ink';
-import { climbOf, composed, weightsOf } from './layout';
+import { climbOf, composed, leant, swung, weightsOf } from './layout';
 import { Style } from './style';
 
 /** The strokes as KanjiVG has them, with the type of each: ㇐, ㇚, ㇏. */
@@ -36,7 +36,7 @@ export function wetness(index: number, hand: Hand): number {
 export function modelOf(character: Skeleton, hand: Hand, seed: number): Model {
   const flat = character.strokes.map(d => flattenPath(d, 24));
   const climb = climbOf(flat, hand.style);
-  const lines = composed(flat, climb, hand.style, seed);
+  const lines = composed(swung(leant(flat, character.types), character.types), climb, hand.style, seed);
   const width = hand.style.width(lines.length) * hand.weight;
   return {
     lines,

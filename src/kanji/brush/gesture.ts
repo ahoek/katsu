@@ -314,13 +314,21 @@ function tempo(raw: readonly Point[], times: readonly number[], count: number, e
 }
 
 /** Where the foot of a 磔 turns to leave, measured back from its end. */
-const kneeOf = (length: number, w: number) => Math.max(length - w * 1.75, length * 0.62);
+const kneeOf = (length: number, w: number) => Math.max(length - w * 2.3, length * 0.58);
 
 /**
  * KanjiVG stops where the skeleton stops; a brush leaves the paper further on.
  * A はね is thrown clear of its stroke and a 磔 is drawn out sideways.
  */
 function carryThrough(points: Point[], ending: Ending, corners: Corner[], w: number): Point[] {
+  // 1 for the lying foot of 辶, 0 for the standing one of 人.
+  const lying = clamp(1 - (points[points.length - 1].y - points[0].y) / (points[points.length - 1].x - points[0].x) / 0.7, 0, 1);
+  if (ending === 'foot') {
+    // The foot is pressed out below the line, so the line has to end higher to
+    // stand level with the ㇒ across from it.
+    const lift = w * 0.42 * (1 - lying) / (points.length - 1);
+    points = points.map((point, i) => ({ x: point.x, y: point.y - lift * i }));
+  }
   const end = points[points.length - 1];
   let from: number;
   let to: Point;
@@ -343,8 +351,8 @@ function carryThrough(points: Point[], ending: Ending, corners: Corner[], w: num
     to = { x: corner.x + (end.x - corner.x) * long, y: corner.y + (end.y - corner.y) * long };
     pull = 0.12;
   } else if (ending === 'foot') {
-    from = Math.round((points.length - 1) * 0.84);
-    to = { x: end.x + w * 0.95, y: end.y + w * 0.1 };
+    from = Math.round(Math.max((points.length - 1) * 0.66, points.length - 1 - w * 1.4 / STEP));
+    to = { x: end.x + w * 0.9, y: end.y + w * (0.3 + 0.5 * lying) };
     pull = 0;
   } else {
     return points;
@@ -438,7 +446,8 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       keys.push({ s: w * 0.3, press: accent(0.95 * small, body.press), lean: 50, anchor: 0.5, speed: 46 });
       break;
     case 'light':
-      keys.push({ s: 0, press: 0.38, lean: 50, anchor: 0.4, speed: 40 });
+      keys.push({ s: 0, press: 0.5, lean: 54, anchor: 0.42, speed: 40 });
+      keys.push({ s: w * 0.7, press: 0.52, lean: 62, anchor: 0.46, speed: pace * 0.8 });
       break;
     case 'dot':
       keys.push({ s: 0, press: 0.4, lean: 42, anchor: 0.34, speed: 40 });
@@ -494,17 +503,19 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       const from = type ? marks[marks.length - 2] : Math.max(marks[marks.length - 2], tail - w * 5.5);
       const span = tail - from;
       const base = bodyOf(headingAt(from + span * 0.5));
-      keys.push({ s: from + span * 0.55, press: base.press * 0.9, lean: base.lean + 4, anchor: 0.5, speed: pace * 1.25 });
-      keys.push({ s: from + span * 0.8, press: base.press * 0.58, lean: base.lean + 6, anchor: 0.48, speed: pace * 1.9 });
-      keys.push({ s: tail, press: 0.03, lean: base.lean + 8, anchor: 0.45, speed: pace * 2.8 });
+      keys.push({ s: from + span * 0.5, press: base.press * 0.82, lean: base.lean + 4, anchor: 0.5, speed: pace * 1.15 });
+      keys.push({ s: from + span * 0.78, press: base.press * 0.5, lean: base.lean + 6, anchor: 0.49, speed: pace * 1.4 });
+      keys.push({ s: tail, press: 0.08, lean: base.lean + 8, anchor: 0.48, speed: pace * 1.75 });
       break;
     }
     case 'foot': {
       const knee = kneeOf(tail, w);
-      keys.push({ s: knee * 0.45, press: 0.66, lean: 62, anchor: 0.38, speed: pace * 0.9 });
-      keys.push({ s: knee, press: 1.02 + 0.22 * style.accent, lean: 76, anchor: 0.34, speed: 36 });
-      keys.push({ s: knee + (tail - knee) * 0.5, press: 0.78, lean: 76, anchor: 0.3, speed: 70 });
-      keys.push({ s: tail, press: 0.03, lean: 74, anchor: 0.25, speed: pace * 2 });
+      // Let up evenly while it slides out, the heel draws a level sole and the
+      // tip comes down to meet it.
+      keys.push({ s: knee * 0.5, press: 0.72, lean: 80, anchor: 0.4, speed: pace * 0.9 });
+      keys.push({ s: knee, press: 1 + 0.1 * style.accent, lean: 94, anchor: 0.3, speed: 34 });
+      keys.push({ s: knee + (tail - knee) * 0.5, press: 0.6, lean: 92, anchor: 0.3, speed: 60 });
+      keys.push({ s: tail, press: 0.08, lean: 84, anchor: 0.46, speed: pace * 1.3 });
       break;
     }
     case 'hook': {
@@ -513,8 +524,8 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
       const flick = (headingAt((from + tail) / 2 + w * 0.2) + 360) % 180;
       const lean = 48 + (flick - 48) * 0.62;
       keys.push({ s: from, press: 1.04, lean: 48, anchor: 0.55, speed: 20 });
-      keys.push({ s: from + (tail - from) * 0.4, press: 0.68, lean, anchor: 0.5, speed: 60 });
-      keys.push({ s: tail, press: 0.03, lean, anchor: 0.45, speed: 190 });
+      keys.push({ s: from + (tail - from) * 0.4, press: 0.66, lean, anchor: 0.5, speed: 60 });
+      keys.push({ s: tail, press: 0.08, lean, anchor: 0.47, speed: 130 });
       break;
     }
     case 'dot': {

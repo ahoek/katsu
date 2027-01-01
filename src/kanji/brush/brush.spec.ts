@@ -1,10 +1,12 @@
 import strokeData from '../../assets/data/kanji/strokes.json';
 import { polylineLength } from '../stroke/geometry';
+import { flattenPath } from '../stroke/svg-path';
 import { StrokeMatcher } from '../stroke/stroke-matcher';
 import { Hand, modelOf, modelPoses } from './character';
 import { posesOf } from './gesture';
 import { isFlung } from './handwriting';
 import { InkLayer, Paper, Sheet } from './ink';
+import { leant } from './layout';
 import { STYLES } from './style';
 
 const hands: [string, Hand][] = Object.entries(STYLES).map(([name, style]) => [name, { style, ink: 0.85, weight: 1 }]);
@@ -48,6 +50,30 @@ describe('the brush', () => {
       });
     }
     expect(broken).toEqual([]);
+  });
+
+  const kanji = (name: string) => strokeData.characters.find(character => character.kanji === name)!;
+  const posesFor = (name: string, index: number, hand: Hand) => modelPoses(modelOf(kanji(name), hand, 1), hand, index, 1);
+
+  it.each(hands)('flicks the hook of 手 up, not down: %s', (_, hand) => {
+    const poses = posesFor('手', 3, hand);
+    expect(poses.at(-1)!.y).toBeLessThan(poses.at(-12)!.y);
+  });
+
+  it.each(hands)('stands 人 on both its feet: %s', (_, hand) => {
+    const left = posesFor('人', 0, hand).at(-1)!;
+    const right = posesFor('人', 1, hand).at(-1)!;
+    expect(Math.abs(left.y - right.y)).toBeLessThan(5);
+  });
+
+  it('slides the ㇏ of 人 up its ㇒, but leaves the one of 夫 on the crossing', () => {
+    const moved = (name: string) => {
+      const { strokes, types } = kanji(name);
+      const lines = strokes.map(d => flattenPath(d, 24));
+      return lines.at(-1)![0].y - leant(lines, types).at(-1)![0].y;
+    };
+    expect(moved('人')).toBeGreaterThan(4);
+    expect(moved('夫')).toBe(0);
   });
 
   it('knows a type for every stroke', () => {
