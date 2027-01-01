@@ -1,6 +1,7 @@
 # Brush lab
 
-Kanji written with a brush, worked out on its own before it goes into the app.
+The place to tune the brush the app writes with. The brush itself is in
+`src/kanji/brush`; here are a page to write on and a renderer to compare with.
 
 ```sh
 node lab/brush/build.mjs                                   # no npm install needed

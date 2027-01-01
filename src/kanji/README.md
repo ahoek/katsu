@@ -254,9 +254,11 @@ altogether, however badly it goes.
 
 ## What it does
 
-- **Drawing** — `components/stroke-pad.component.ts`. An SVG square that takes
+- **Drawing** — `components/stroke-pad.component.ts`. A square that takes
   pointer input (touch, pen and mouse), shows the ink under your finger, the
-  strokes you already wrote, and whatever hints are switched on. A stroke draws
+  strokes you already wrote, and whatever hints are switched on. The ink is on a
+  canvas (see [The brush](#the-brush)), between an SVG with the grid and the
+  example and one with the hints, arrows and numbers. A stroke draws
   itself in the time its own length deserves - `strokeTraceMs()` puts a dot down
   in a flick and gives a long sweep close to a second - so it reads like a hand
   writing rather than a metronome.
@@ -467,9 +469,28 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \
   src/kanji/tools/check-glosses.mjs
 ```
 
+## The brush
+
+Ink is written with a simulated hair brush, in `brush/`. How it works and how to
+tune it is in [lab/brush](../../lab/brush/README.md), a page and a PNG renderer
+on the same code. In the app three things matter:
+
+- **Everything on a pad follows the brush's composition**, not KanjiVG's own
+  lines: the example, the hints, the arrows and the numbers climb with it. The
+  matcher still judges against KanjiVG. `brush/brush.spec.ts` holds every stroke
+  of the deck to being accepted where the brush lays it, so tracing what is
+  shown is always right.
+- **The learner's own ink knows nothing about the stroke that was due.** Given
+  its type, the brush would add the hook that was forgotten.
+- `brush/surface.ts` owns the canvas. A new stroke is added to what has dried;
+  only undo, another hand or a wrong stroke at the reveal draws it all again.
+
+The hand, large brush or letter, is chosen on the options page and remembered by
+`kanji-view.service.ts`.
+
 ## Regenerating the stroke data
 
-`src/assets/data/kanji/strokes.json` (1.4 MB, 9662 strokes) is generated, not
+`src/assets/data/kanji/strokes.json` (1.5 MB, 9662 strokes) is generated, not
 edited by hand:
 
 ```bash
@@ -477,8 +498,8 @@ node src/kanji/tools/build-stroke-data.mjs
 ```
 
 The script fetches one SVG per character from a pinned KanjiVG tag, keeps the
-stroke paths in writing order along with KanjiVG's own hand-placed stroke number
-positions, and merges them with the deck above. It fails loudly when a character
+stroke paths in writing order along with KanjiVG's type for each and its own
+hand-placed stroke number positions, and merges them with the deck above. It fails loudly when a character
 is missing, its stroke numbering has a gap, or it ends up with a different count
 of numbers and strokes. `stroke-data.spec.ts` guards the file that ships.
 

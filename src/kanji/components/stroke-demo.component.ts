@@ -38,7 +38,6 @@ const PAUSE_MS = 200;
       [types]="types()"
       [written]="shown()"
       [showStroke]="true"
-      [showStart]="true"
       [showDirection]="view.arrows()"
       [showNumbers]="view.numbers()"
       [numbers]="numbers()"

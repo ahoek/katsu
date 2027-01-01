@@ -523,6 +523,7 @@ export class StrokePadComponent {
       const observer = new ResizeObserver(([entry]) =>
         this.zone.runOutsideAngular(() => surface.fit(entry.contentRect.width)));
       observer.observe(canvas);
+      this.zone.runOutsideAngular(() => surface.fit(canvas.clientWidth));
       destroyed.onDestroy(() => {
         observer.disconnect();
         cancelAnimationFrame(this.frame);
