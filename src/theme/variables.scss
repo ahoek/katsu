@@ -7,6 +7,9 @@
 // per ink, so a deeper or paler take on it is the same ink held to the light
 // differently rather than a new colour someone had to guess at.
 :root {
+  // What the browser draws itself - scrollbars, a select's list - follows too
+  color-scheme: light;
+
   // 竹林 chiku-rin, "bamboo forest": the green Katsu is built on.
   --ink-chiku-rin: oklch(0.687 0.139 125.4);
   --ink-chiku-rin-pale: oklch(0.78 0.144 125.4);
@@ -170,6 +173,8 @@
 // Dark theme values, applied when the user forces dark mode or when
 // the OS prefers dark and the user has not forced light mode.
 @mixin dark-theme {
+    color-scheme: dark;
+
     --ion-color-medium: oklch(0.687 0.012 274.7);
     --ion-color-medium-rgb: 152,154,162;
     --ion-color-medium-shade: oklch(0.627 0.011 274.7);

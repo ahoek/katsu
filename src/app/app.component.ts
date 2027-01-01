@@ -8,20 +8,16 @@ import {
   alertCircle,
   arrowBack,
   arrowForward,
-  barcodeOutline,
   briefcaseOutline,
   brushOutline,
   checkmarkCircle,
   chevronDown,
   close,
   closeCircle,
-  codeWorkingOutline,
   helpCircleOutline,
-  languageOutline,
   logoGithub,
   logoPaypal,
   mailOutline,
-  moonOutline,
   optionsOutline,
   personCircleOutline,
   playBackOutline,
@@ -29,8 +25,6 @@ import {
   repeatOutline,
   settingsOutline,
   shirtOutline,
-  shuffleOutline,
-  volumeHighOutline,
 } from 'ionicons/icons';
 
 import en from '../assets/i18n/en.json';
@@ -60,11 +54,11 @@ export class AppComponent {
   constructor() {
     this.updates.start();
     addIcons({
-      alertCircle, arrowBack, arrowForward, barcodeOutline, briefcaseOutline, brushOutline,
-      checkmarkCircle, chevronDown, close, closeCircle, codeWorkingOutline, helpCircleOutline,
-      languageOutline, logoGithub, logoPaypal, mailOutline, moonOutline, optionsOutline,
+      alertCircle, arrowBack, arrowForward, briefcaseOutline, brushOutline,
+      checkmarkCircle, chevronDown, close, closeCircle, helpCircleOutline,
+      logoGithub, logoPaypal, mailOutline, optionsOutline,
       personCircleOutline, playBackOutline, playForwardOutline, repeatOutline, settingsOutline,
-      shirtOutline, shuffleOutline, volumeHighOutline,
+      shirtOutline,
     });
     this.initializeApp();
   }

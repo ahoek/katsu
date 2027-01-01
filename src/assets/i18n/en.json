@@ -48,7 +48,7 @@
     },
     "special": {
       "reverse": "Reverse",
-      "reverse-note": "(answer with dictionary form)",
+      "reverse-note": "Answer with the dictionary form",
       "no-suru": "Leave out ‘suru’ verbs",
       "language": "Language",
       "voice": "Voice",

@@ -1,52 +1,182 @@
-ion-list {
-  max-width: 720px;
+.groups {
+  display: grid;
+  gap: 16px;
+  max-width: 480px;
   margin: 0 auto;
-  background: transparent;
+  padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
 }
 
-ion-item {
-  --background: transparent;
-}
+.group {
+  // A grid item may not be wider than the column, however long a voice's name
+  min-width: 0;
+  padding: 4px 16px;
 
-// Ionic leaves 32px between a start icon and the label, which on a phone is a
-// gap the row cannot afford: it is the label that ends up truncated for it.
-ion-item ion-icon[slot='start'],
-ion-item span[slot='start'],
-ion-item .mark {
-  margin-inline-end: 16px;
-}
-
-// The two marks drawn here rather than taken from ionicons, sized and coloured
-// to sit in the same line as the icons around them.
-.mark {
-  width: 24px;
-  height: 24px;
-  flex: none;
-  color: rgba(var(--ion-text-color-rgb), .62);
-
-  &--numbers {
-    text {
-      font-size: 8px;
-      fill: currentColor;
-    }
-
-    line {
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-    }
+  // The same small caps the kanji home puts over its cards
+  &__title {
+    margin: 12px 0 4px;
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--ion-color-medium);
   }
 }
 
-// The する glyph stands in for an icon; give it the icon slot's footprint
-ion-item span[slot='start'] {
-  width: 24px;
-  font-size: 12px;
-  text-align: center;
-  white-space: nowrap;
-  color: rgba(var(--ion-text-color-rgb), .62);
-}
+// The whole row is the label, so all of it can be tapped.
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 5px 0;
+  cursor: pointer;
 
-ion-note {
-  color: var(--ion-color-medium);
+  & + & {
+    border-top: 1px solid color-mix(in srgb, var(--ion-color-medium) 20%, transparent);
+  }
+
+  &:has(input:disabled) {
+    opacity: .45;
+    cursor: default;
+  }
+
+  &__label {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.3;
+
+    small {
+      display: block;
+      font-size: .8rem;
+      color: var(--ion-color-medium);
+    }
+  }
+
+  &__mark {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    font-size: 24px;
+    color: rgba(var(--ion-text-color-rgb), .62);
+
+    &--kana {
+      font-size: 20px;
+      line-height: 24px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    &--word {
+      font-size: 12px;
+    }
+
+    &--numbers {
+      text {
+        font-size: 8px;
+        fill: currentColor;
+      }
+
+      line {
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+      }
+    }
+  }
+
+  // The browser's own select: on a phone that is the picker people know, in
+  // their own language. Only its frame is dropped.
+  &__select {
+    // Mid grey, which reads on the card in either theme
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23808289' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+
+    appearance: none;
+    // As wide as the choice made, not as the longest on offer
+    field-sizing: content;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 55%;
+    height: 44px;
+    margin: -2px -4px -2px 0;
+    padding: 0 22px 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent var(--chevron) no-repeat right 2px center / 14px;
+    color: var(--ion-color-medium);
+    font: inherit;
+    text-align: end;
+    text-align-last: end;
+    text-overflow: ellipsis;
+    cursor: pointer;
+
+    option {
+      background: var(--app-color-surface);
+      color: var(--ion-text-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--app-color-link);
+    }
+  }
+
+  &__switch {
+    appearance: none;
+    box-sizing: border-box;
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 28px;
+    margin: 0;
+    border: 2px solid var(--ion-color-medium);
+    border-radius: 999px;
+    background: transparent;
+    cursor: inherit;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--ion-color-medium);
+      transition: transform 150ms ease-out, background-color 150ms ease-out;
+    }
+
+    &:checked {
+      border-color: var(--ion-color-success);
+      background: var(--ion-color-success);
+
+      &::before {
+        background: var(--app-color-surface);
+        transform: translateX(18px) scale(1.25);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--app-color-link);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &,
+      &::before {
+        transition: none;
+      }
+    }
+
+    // Forced colours drop every background, and with them the state
+    @media (forced-colors: active) {
+      &::before {
+        background: ButtonText;
+      }
+
+      &:checked::before {
+        background: Highlight;
+      }
+    }
+  }
 }

@@ -11,191 +11,124 @@
 </ion-header>
 
 <ion-content class="patterned" [fullscreen]="true">
-  <ion-list>
+  <div class="groups">
     <!-- The unlabeled first group is the app-wide one; only the trainers'
          own sections need saying whose they are. -->
-    <ion-item>
-      <ion-icon name="moon-outline" slot="start"></ion-icon>
-      <ion-select
-        [ngModel]="settings.theme"
-        (ngModelChange)="setTheme($event)"
-        [label]="'setting.special.theme'|translate"
-        interface="action-sheet"
-        justify="space-between"
-      >
-        <ion-select-option value="auto">{{'setting.special.theme-auto'|translate}}</ion-select-option>
-        <ion-select-option value="light">{{'setting.special.theme-light'|translate}}</ion-select-option>
-        <ion-select-option value="dark">{{'setting.special.theme-dark'|translate}}</ion-select-option>
-      </ion-select>
-    </ion-item>
-    <ion-item>
-      <ion-icon name="language-outline" slot="start"></ion-icon>
-      <ion-select
-        [ngModel]="settings.language"
-        (ngModelChange)="setLanguage($event)"
-        [label]="'setting.special.language'|translate"
-        interface="action-sheet"
-        justify="space-between"
-      >
-        <ion-select-option value="en">English</ion-select-option>
-        <ion-select-option value="nl">Nederlands</ion-select-option>
-      </ion-select>
-    </ion-item>
+    <section class="group frosted-card">
+      <label class="row">
+        <ion-icon class="row__mark" name="moon-outline" aria-hidden="true"></ion-icon>
+        <span class="row__label">{{'setting.special.theme'|translate}}</span>
+        <select class="row__select" [ngModel]="settings.theme" (ngModelChange)="setTheme($event)">
+          <option value="auto">{{'setting.special.theme-auto'|translate}}</option>
+          <option value="light">{{'setting.special.theme-light'|translate}}</option>
+          <option value="dark">{{'setting.special.theme-dark'|translate}}</option>
+        </select>
+      </label>
+      <label class="row">
+        <ion-icon class="row__mark" name="language-outline" aria-hidden="true"></ion-icon>
+        <span class="row__label">{{'setting.special.language'|translate}}</span>
+        <select class="row__select" [ngModel]="settings.language" (ngModelChange)="setLanguage($event)">
+          <option value="en">English</option>
+          <option value="nl">Nederlands</option>
+        </select>
+      </label>
+    </section>
 
-    <ion-list-header>
-      <ion-label>{{'preferences.group.conjugation'|translate}}</ion-label>
-    </ion-list-header>
-    <ion-item>
-      <ion-icon name="volume-high-outline" slot="start"></ion-icon>
-      <ion-select
-        [ngModel]="settings.voice"
-        (ngModelChange)="setVoice($event)"
-        [label]="'setting.special.voice'|translate"
-        interface="action-sheet"
-        justify="space-between"
-      >
-        <ion-select-option value="">
-          {{'setting.special.none'|translate}}
-        </ion-select-option>
-        @for (voice of speech.getVoices(); track voice.name) {
-          <ion-select-option [value]="voice.name">
-            {{voice.name}}
-          </ion-select-option>
-        }
-      </ion-select>
-    </ion-item>
-    <ion-item>
-      <ion-icon name="barcode-outline" slot="start"></ion-icon>
-      <ion-checkbox
-        [(ngModel)]="settings.showMeaning"
-        (ngModelChange)="store()"
-        justify="space-between"
-      >
-        {{'setting.special.show-meaning'|translate}}
-      </ion-checkbox>
-    </ion-item>
-    <ion-item>
-      <ion-icon name="code-working-outline" slot="start"></ion-icon>
-      <ion-checkbox
-        [(ngModel)]="settings.noFurigana"
-        (ngModelChange)="store()"
-        justify="space-between"
-      >
-        {{'setting.special.no-furigana'|translate}}
-      </ion-checkbox>
-    </ion-item>
-    <ion-item>
-      <span name="no-suru" slot="start">する</span>
-      <ion-checkbox
-        [(ngModel)]="settings.leaveOutSuru"
-        (ngModelChange)="store()"
-        [disabled]="settings.verb === false"
-        justify="space-between"
-      >
-        {{'setting.special.no-suru'|translate}}
-      </ion-checkbox>
-    </ion-item>
-    <ion-item>
-      <ion-icon name="shuffle-outline" slot="start"></ion-icon>
-      <ion-checkbox
-        [(ngModel)]="settings.reverse"
-        (ngModelChange)="store()"
-        justify="space-between"
-      >
-        <ion-label>
+    <section class="group frosted-card" aria-labelledby="preferences-conjugation">
+      <h2 class="group__title" id="preferences-conjugation">{{'preferences.group.conjugation'|translate}}</h2>
+      <label class="row">
+        <ion-icon class="row__mark" name="volume-high-outline" aria-hidden="true"></ion-icon>
+        <span class="row__label">{{'setting.special.voice'|translate}}</span>
+        <select class="row__select" [ngModel]="settings.voice ?? ''" (ngModelChange)="setVoice($event)">
+          <option value="">{{'setting.special.none'|translate}}</option>
+          @for (voice of speech.getVoices(); track voice.name) {
+            <option [value]="voice.name">{{voice.name}}</option>
+          }
+        </select>
+      </label>
+      <label class="row">
+        <ion-icon class="row__mark" name="book-outline" aria-hidden="true"></ion-icon>
+        <span class="row__label">{{'setting.special.show-meaning'|translate}}</span>
+        <input class="row__switch" type="checkbox" role="switch" [(ngModel)]="settings.showMeaning" (ngModelChange)="store()" />
+      </label>
+      <label class="row">
+        <span class="row__mark row__mark--kana" aria-hidden="true">あ</span>
+        <span class="row__label">{{'setting.special.no-furigana'|translate}}</span>
+        <input class="row__switch" type="checkbox" role="switch" [(ngModel)]="settings.noFurigana" (ngModelChange)="store()" />
+      </label>
+      <label class="row">
+        <span class="row__mark row__mark--kana row__mark--word" aria-hidden="true">する</span>
+        <span class="row__label">{{'setting.special.no-suru'|translate}}</span>
+        <input class="row__switch" type="checkbox" role="switch" [(ngModel)]="settings.leaveOutSuru" (ngModelChange)="store()" [disabled]="!settings.verb" />
+      </label>
+      <label class="row">
+        <ion-icon class="row__mark" name="swap-horizontal-outline" aria-hidden="true"></ion-icon>
+        <span class="row__label">
           {{'setting.special.reverse'|translate}}
-          <ion-note>{{'setting.special.reverse-note'|translate}}</ion-note>
-        </ion-label>
-      </ion-checkbox>
-    </ion-item>
+          <small>{{'setting.special.reverse-note'|translate}}</small>
+        </span>
+        <input class="row__switch" type="checkbox" role="switch" [(ngModel)]="settings.reverse" (ngModelChange)="store()" />
+      </label>
+    </section>
 
-    <ion-list-header>
-      <ion-label>{{'preferences.group.kanji'|translate}}</ion-label>
-    </ion-list-header>
-    <ion-item>
-      <ion-icon name="today-outline" slot="start"></ion-icon>
-      <ion-select
-        [ngModel]="pace.cap()"
-        (ngModelChange)="pace.setCap($event)"
-        [label]="'preferences.kanji-cap'|translate"
-        interface="action-sheet"
-        justify="space-between"
-      >
-        <!-- A number needs no translating; only the way out of the cap does. -->
-        @for (choice of capChoices; track choice) {
-          <ion-select-option [value]="choice">
-            @if (choice === 0) {
-              {{'preferences.kanji-cap-none'|translate}}
-            } @else {
-              {{choice}}
-            }
-          </ion-select-option>
-        }
-      </ion-select>
-    </ion-item>
-    <ion-item>
-      <ion-icon name="school-outline" slot="start"></ion-icon>
-      <ion-select
-        [ngModel]="pace.lessonCap()"
-        (ngModelChange)="pace.setLessonCap($event)"
-        [label]="'preferences.kanji-lesson-cap'|translate"
-        interface="action-sheet"
-        justify="space-between"
-      >
-        @for (choice of lessonCapChoices; track choice) {
-          <ion-select-option [value]="choice">
-            @if (choice === 0) {
-              {{'preferences.kanji-cap-none'|translate}}
-            } @else {
-              {{choice}}
-            }
-          </ion-select-option>
-        }
-      </ion-select>
-    </ion-item>
-    <ion-item>
-      <ion-icon name="brush-outline" slot="start"></ion-icon>
-      <ion-select
-        [ngModel]="view.style()"
-        (ngModelChange)="view.setStyle($event)"
-        [label]="'preferences.kanji-style'|translate"
-        interface="action-sheet"
-        justify="space-between"
-      >
-        <ion-select-option value="line">{{'preferences.kanji-style-line'|translate}}</ion-select-option>
-        <ion-select-option value="large">{{'preferences.kanji-style-large'|translate}}</ion-select-option>
-        <ion-select-option value="letter">{{'preferences.kanji-style-letter'|translate}}</ion-select-option>
-      </ion-select>
-    </ion-item>
-    <ion-item>
-      <!-- The pad's own arrow, knocked out of a stroke exactly as it is there,
-           rather than an icon that merely means "direction". -->
-      <svg class="mark" slot="start" viewBox="0 0 24 24" aria-hidden="true">
-        <mask id="kanji-arrow-mark">
-          <rect width="24" height="24" fill="black" />
-          <!-- Kept near the pad's own proportions - an arrowhead a little under
-               half the width of the stroke it sits in - or it reads as a play
-               button rather than as a stroke going somewhere. -->
-          <line x1="3" y1="17.5" x2="21" y2="6.5" stroke="white" stroke-width="7" stroke-linecap="round" />
-          <polygon [attr.points]="arrowPoints" transform="translate(12 12) rotate(-31) scale(1.9)" />
-        </mask>
-        <rect width="24" height="24" fill="currentColor" mask="url(#kanji-arrow-mark)" />
-      </svg>
-      <ion-checkbox [checked]="view.arrows()" (ionChange)="view.toggleArrows()" justify="space-between">
-        {{'preferences.kanji-arrows'|translate}}
-      </ion-checkbox>
-    </ion-item>
-    <ion-item>
-      <!-- Numbered rather than bulleted: it is the numbering that is switched. -->
-      <svg class="mark mark--numbers" slot="start" viewBox="0 0 24 24" aria-hidden="true">
-        @for (row of [0, 1, 2]; track row) {
-          <text x="0" [attr.y]="8.5 + row * 7.5">{{ row + 1 }}</text>
-          <line x1="9" [attr.y1]="6 + row * 7.5" x2="23" [attr.y2]="6 + row * 7.5" />
-        }
-      </svg>
-      <ion-checkbox [checked]="view.numbers()" (ionChange)="view.toggleNumbers()" justify="space-between">
-        {{'preferences.kanji-numbers'|translate}}
-      </ion-checkbox>
-    </ion-item>
-  </ion-list>
+    <section class="group frosted-card" aria-labelledby="preferences-kanji">
+      <h2 class="group__title" id="preferences-kanji">{{'preferences.group.kanji'|translate}}</h2>
+      <label class="row">
+        <ion-icon class="row__mark" name="today-outline" aria-hidden="true"></ion-icon>
+        <span class="row__label">{{'preferences.kanji-cap'|translate}}</span>
+        <select class="row__select" [ngModel]="pace.cap()" (ngModelChange)="pace.setCap($event)">
+          <!-- A number needs no translating; only the way out of the cap does. -->
+          @for (choice of capChoices; track choice) {
+            <option [ngValue]="choice">{{choice === 0 ? ('preferences.kanji-cap-none'|translate) : choice}}</option>
+          }
+        </select>
+      </label>
+      <label class="row">
+        <ion-icon class="row__mark" name="school-outline" aria-hidden="true"></ion-icon>
+        <span class="row__label">{{'preferences.kanji-lesson-cap'|translate}}</span>
+        <select class="row__select" [ngModel]="pace.lessonCap()" (ngModelChange)="pace.setLessonCap($event)">
+          @for (choice of lessonCapChoices; track choice) {
+            <option [ngValue]="choice">{{choice === 0 ? ('preferences.kanji-cap-none'|translate) : choice}}</option>
+          }
+        </select>
+      </label>
+      <label class="row">
+        <ion-icon class="row__mark" name="brush-outline" aria-hidden="true"></ion-icon>
+        <span class="row__label">{{'preferences.kanji-style'|translate}}</span>
+        <select class="row__select" [ngModel]="view.style()" (ngModelChange)="view.setStyle($event)">
+          <option value="line">{{'preferences.kanji-style-line'|translate}}</option>
+          <option value="large">{{'preferences.kanji-style-large'|translate}}</option>
+          <option value="letter">{{'preferences.kanji-style-letter'|translate}}</option>
+        </select>
+      </label>
+      <label class="row">
+        <!-- The pad's own arrow, knocked out of a stroke exactly as it is there,
+             rather than an icon that merely means "direction". -->
+        <svg class="row__mark" viewBox="0 0 24 24" aria-hidden="true">
+          <mask id="kanji-arrow-mark">
+            <rect width="24" height="24" fill="black" />
+            <!-- Kept near the pad's own proportions - an arrowhead a little under
+                 half the width of the stroke it sits in - or it reads as a play
+                 button rather than as a stroke going somewhere. -->
+            <line x1="3" y1="17.5" x2="21" y2="6.5" stroke="white" stroke-width="7" stroke-linecap="round" />
+            <polygon [attr.points]="arrowPoints" transform="translate(12 12) rotate(-31) scale(1.9)" />
+          </mask>
+          <rect width="24" height="24" fill="currentColor" mask="url(#kanji-arrow-mark)" />
+        </svg>
+        <span class="row__label">{{'preferences.kanji-arrows'|translate}}</span>
+        <input class="row__switch" type="checkbox" role="switch" [checked]="view.arrows()" (change)="view.toggleArrows()" />
+      </label>
+      <label class="row">
+        <!-- Numbered rather than bulleted: it is the numbering that is switched. -->
+        <svg class="row__mark row__mark--numbers" viewBox="0 0 24 24" aria-hidden="true">
+          @for (row of [0, 1, 2]; track row) {
+            <text x="0" [attr.y]="8.5 + row * 7.5">{{ row + 1 }}</text>
+            <line x1="9" [attr.y1]="6 + row * 7.5" x2="23" [attr.y2]="6 + row * 7.5" />
+          }
+        </svg>
+        <span class="row__label">{{'preferences.kanji-numbers'|translate}}</span>
+        <input class="row__switch" type="checkbox" role="switch" [checked]="view.numbers()" (change)="view.toggleNumbers()" />
+      </label>
+    </section>
+  </div>
 </ion-content>
