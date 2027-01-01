@@ -38,8 +38,8 @@ function bristlesOf(seed: number): Bristles {
     let bestGap = -1;
     // Best of a few candidates: spread out like hair, without a grid to see.
     for (let tries = 0; tries < 7; tries++) {
-      let a = 0;
-      let b = 0;
+      let a: number;
+      let b: number;
       do {
         a = next();
         b = next() * 2 - 1;
@@ -129,7 +129,6 @@ export class InkLayer {
     const hair = brushes.get(key) ?? bristlesOf(key * 977 + 11);
     brushes.set(key, hair);
 
-    let run = 0;
     for (let n = from; n < to; n++) {
       const pose = poses[n];
       if (pose.press < 0.02) {
@@ -151,7 +150,7 @@ export class InkLayer {
       const dose = 30 * step / 80 * Math.pow(80 / speed, 0.62) / Math.pow(Math.max(0.12, pose.press), 0.86) * wet;
 
       // What a fast, light or spent brush does is open up into its hairs: 飛白.
-      run = n * 0.16;
+      const run = n * 0.16;
       const dry = Math.min(1, Math.max(0,
         (speed - 118) / 210 + (1 - wet) * 0.9 + run * 0.0013 + Math.max(0, 0.45 - pose.press) * 0.5 - 0.06));
       const dx = step > 0 ? (pose.x - before.x) / step : 1;
@@ -293,8 +292,11 @@ export class Sheet {
     }
   }
 
-  /** Paints the sheet, and the stroke still being made on it, into RGBA. */
-  paint(out: Uint8ClampedArray, box?: Box, wet?: InkLayer): void {
+  /**
+   * Paints the sheet, and the stroke still being made on it, into RGBA. With
+   * `clear` only the ink and a veil of fibres, for over paper of any colour.
+   */
+  paint(out: Uint8ClampedArray, box?: Box, wet?: InkLayer, clear = false): void {
     const { size, tint, tooth } = this.paper;
     const x0 = Math.max(0, box?.x0 ?? 0);
     const y0 = Math.max(0, box?.y0 ?? 0);
@@ -317,12 +319,35 @@ export class Sheet {
         const r = 74 - 54 * black + tint[at] * 5;
         const g = 70 - 52 * black + tint[at] * 5;
         const b = 68 - 49 * black + tint[at] * 5;
+        if (clear) {
+          const veil = Math.max(0, 4.5 - shade) / 244;
+          const alpha = 1 - (1 - cover) * (1 - veil);
+          const share = alpha > 0 ? cover / alpha : 0;
+          out[p] = r * share;
+          out[p + 1] = g * share;
+          out[p + 2] = b * share;
+          out[p + 3] = alpha * 255;
+          continue;
+        }
         out[p] = (244 + shade) * (1 - cover) + r * cover;
         out[p + 1] = (239 + shade) * (1 - cover) + g * cover;
         out[p + 2] = (228 + shade) * (1 - cover) + b * cover;
         out[p + 3] = 255;
       }
     }
+  }
+}
+
+/** Every bit of ink in one colour: what is on `sheet`, or only what is in `layer`. */
+export function stain(out: Uint8ClampedArray, colour: readonly number[], strength: number, sheet: Sheet, layer?: InkLayer): void {
+  const { size, tooth } = sheet.paper;
+  for (let at = 0; at < size * size; at++) {
+    const cover = layer ? coverOf(layer.pulled(at), tooth[at]) : sheet.cover[at];
+    const p = at * 4;
+    out[p] = colour[0];
+    out[p + 1] = colour[1];
+    out[p + 2] = colour[2];
+    out[p + 3] = cover * strength * 255;
   }
 }
 

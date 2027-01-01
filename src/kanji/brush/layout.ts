@@ -1,24 +1,35 @@
-import { Point, distance, polylineLength } from '../../src/kanji/stroke/geometry';
+import { Point, distance, polylineLength } from '../stroke/geometry';
 import { random } from './noise';
 import type { Style } from './style';
 
-/**
- * KanjiVG is a skeleton to learn stroke order from, drawn nearly square. A hand
- * lets its level strokes climb and carries a last upright further down.
- */
-export function composed(lines: readonly Point[][], style: Style, seed: number): Point[][] {
+/** Halfway the 109 units KanjiVG draws in. */
+const MIDDLE = 54.5;
+
+/** How much steeper this character has to climb to be written like `style`. */
+export function climbOf(lines: readonly Point[][], style: Style): number {
   let run = 0;
-  let climb = 0;
+  let rise = 0;
   for (const line of lines) {
     const a = line[0];
     const b = line[line.length - 1];
     const dx = b.x - a.x;
     if (dx > 14 && Math.abs(b.y - a.y) < dx * 0.35) {
       run += dx;
-      climb += a.y - b.y;
+      rise += a.y - b.y;
     }
   }
-  const shear = run ? Math.min(0.085, Math.max(0, style.rise - climb / run)) : 0;
+  return run ? Math.min(0.085, Math.max(0, style.rise - rise / run)) : 0;
+}
+
+/** Where something beside the strokes, a stroke number, goes along with them. */
+export const climbed = (point: Point, climb: number): Point =>
+  ({ x: point.x, y: point.y - climb * (point.x - MIDDLE) });
+
+/**
+ * KanjiVG is a skeleton to learn stroke order from, drawn nearly square. A hand
+ * lets its level strokes climb and carries a last upright further down.
+ */
+export function composed(lines: readonly Point[][], climb: number, style: Style, seed: number): Point[][] {
   const next = random(seed);
   return lines.map((line, i) => {
     const middle = line[Math.floor(line.length / 2)];
@@ -30,7 +41,7 @@ export function composed(lines: readonly Point[][], style: Style, seed: number):
     const sin = Math.sin(angle) * size;
     const moved = line.map(p => ({
       x: middle.x + (p.x - middle.x) * cos - (p.y - middle.y) * sin + dx,
-      y: middle.y + (p.x - middle.x) * sin + (p.y - middle.y) * cos + dy - shear * (p.x - 54.5),
+      y: middle.y + (p.x - middle.x) * sin + (p.y - middle.y) * cos + dy - climb * (p.x - MIDDLE),
     }));
     const a = moved[0];
     const b = moved[moved.length - 1];

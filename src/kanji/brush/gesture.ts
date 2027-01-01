@@ -1,4 +1,4 @@
-import { Point, distance, polylineLength, resample } from '../../src/kanji/stroke/geometry';
+import { Point, distance, polylineLength, resample } from '../stroke/geometry';
 import { noise } from './noise';
 import { LARGE, Style } from './style';
 

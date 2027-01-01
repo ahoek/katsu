@@ -154,6 +154,19 @@
       </ion-select>
     </ion-item>
     <ion-item>
+      <ion-icon name="brush-outline" slot="start"></ion-icon>
+      <ion-select
+        [ngModel]="view.brush()"
+        (ngModelChange)="view.setBrush($event)"
+        [label]="'preferences.kanji-brush'|translate"
+        interface="action-sheet"
+        justify="space-between"
+      >
+        <ion-select-option value="large">{{'preferences.kanji-brush-large'|translate}}</ion-select-option>
+        <ion-select-option value="letter">{{'preferences.kanji-brush-letter'|translate}}</ion-select-option>
+      </ion-select>
+    </ion-item>
+    <ion-item>
       <!-- The pad's own arrow, knocked out of a stroke exactly as it is there,
            rather than an icon that merely means "direction". -->
       <svg class="mark" slot="start" viewBox="0 0 24 24" aria-hidden="true">

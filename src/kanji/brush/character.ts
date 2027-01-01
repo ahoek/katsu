@@ -1,14 +1,14 @@
-import { Point } from '../../src/kanji/stroke/geometry';
-import { flattenPath } from '../../src/kanji/stroke/svg-path';
+import { Point } from '../stroke/geometry';
+import { flattenPath } from '../stroke/svg-path';
 import { Pose, posesOf } from './gesture';
 import { InkLayer, Sheet } from './ink';
-import { composed, weightsOf } from './layout';
+import { climbOf, composed, weightsOf } from './layout';
 import { Style } from './style';
 
-export interface Character {
-  kanji: string;
-  strokes: string[];
-  types: string[];
+/** The strokes as KanjiVG has them, with the type of each: ㇐, ㇚, ㇏. */
+export interface Skeleton {
+  strokes: readonly string[];
+  types: readonly string[];
 }
 
 export interface Hand {
@@ -21,10 +21,11 @@ export interface Hand {
 /** A character as this hand is going to write it. */
 export interface Model {
   lines: Point[][];
-  types: string[];
+  types: readonly string[];
   weights: number[];
   width: number;
   crowd: number;
+  climb: number;
 }
 
 /** Ink left for stroke `index`: the brush is dipped again every few strokes. */
@@ -32,14 +33,17 @@ export function wetness(index: number, hand: Hand): number {
   return Math.min(1.15, hand.ink * hand.style.wet) * (1 - (index % 5) * 0.07);
 }
 
-export function modelOf(character: Character, hand: Hand, seed: number): Model {
-  const lines = composed(character.strokes.map(d => flattenPath(d, 24)), hand.style, seed);
+export function modelOf(character: Skeleton, hand: Hand, seed: number): Model {
+  const flat = character.strokes.map(d => flattenPath(d, 24));
+  const climb = climbOf(flat, hand.style);
+  const lines = composed(flat, climb, hand.style, seed);
   const width = hand.style.width(lines.length) * hand.weight;
   return {
     lines,
     types: character.types,
     weights: weightsOf(lines, width, hand.style),
     width,
+    climb,
     crowd: Math.min(1, Math.max(0, (lines.length - 5) / 9)),
   };
 }
@@ -54,7 +58,7 @@ export const modelPoses = (model: Model, hand: Hand, index: number, seed: number
     seed: seed + index,
   });
 
-export function writeCharacter(sheet: Sheet, layer: InkLayer, character: Character, hand: Hand, seed: number): void {
+export function writeCharacter(sheet: Sheet, layer: InkLayer, character: Skeleton, hand: Hand, seed: number): void {
   const model = modelOf(character, hand, seed);
   model.lines.forEach((_, i) => {
     layer.clear();

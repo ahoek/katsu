@@ -35,6 +35,7 @@ const PAUSE_MS = 200;
   template: `
     <app-kanji-stroke-pad
       [strokes]="strokes()"
+      [types]="types()"
       [written]="shown()"
       [showStroke]="true"
       [showStart]="true"
@@ -85,6 +86,9 @@ const PAUSE_MS = 200;
 })
 export class StrokeDemoComponent implements OnDestroy {
   readonly strokes = input.required<readonly string[]>();
+
+  /** KanjiVG's type of each stroke, from the stroke data. */
+  readonly types = input<readonly string[]>([]);
 
   /** Where to put each stroke's number, from the stroke data. */
   readonly numbers = input<readonly Point[]>([]);

@@ -19,7 +19,7 @@ import {
 } from '@ionic/angular/standalone';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { addIcons } from 'ionicons';
-import { schoolOutline, todayOutline } from 'ionicons/icons';
+import { brushOutline, schoolOutline, todayOutline } from 'ionicons/icons';
 
 import { KanjiPaceService } from '../../kanji/kanji-pace.service';
 import { KanjiViewService } from '../../kanji/kanji-view.service';
@@ -72,7 +72,7 @@ export class PreferencesPageComponent {
   constructor() {
     // Registered here rather than with the app's own icons, so this page can
     // gain a row without touching the root component.
-    addIcons({ schoolOutline, todayOutline });
+    addIcons({ brushOutline, schoolOutline, todayOutline });
   }
 
   store() {

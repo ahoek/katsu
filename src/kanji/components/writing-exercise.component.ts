@@ -46,14 +46,6 @@ export function isStrayTouch(points: readonly Point[], dueStroke: string): boole
  */
 const RUN_WORTH_SAYING = 3;
 
-/** The drawn points as an SVG path, so the pad can keep the ink as it fell. */
-function inkPath(points: readonly Point[]): string {
-  const [first, ...rest] = points;
-  return `M${first.x.toFixed(1)},${first.y.toFixed(1)}${rest
-    .map(point => `L${point.x.toFixed(1)},${point.y.toFixed(1)}`)
-    .join('')}`;
-}
-
 /** Why a stroke was turned down, in the terms the reveal talks in. */
 interface Fault {
   /** Names the translation key under `kanji.misfit`. */
@@ -127,6 +119,7 @@ const DERAILED_RUN = 3;
     @if (watching()) {
       <app-kanji-stroke-demo
         [strokes]="strokes()"
+        [types]="types()"
         [numbers]="numbers()"
         [label]="'kanji.pad-label' | translate: { meaning: meaning() }"
       >
@@ -147,8 +140,9 @@ const DERAILED_RUN = 3;
         }
         <app-kanji-stroke-pad
           [strokes]="strokes()"
+          [types]="types()"
           [written]="written()"
-          [drawn]="inkPaths()"
+          [drawn]="inkPoints()"
           [offStrokes]="offStrokes()"
           [faults]="faultNumbers()"
           [showOutline]="exampleVisible()"
@@ -168,6 +162,7 @@ const DERAILED_RUN = 3;
           <p class="written__t">{{ 'kanji.reveal.model' | translate }}</p>
           <app-kanji-stroke-pad
             [strokes]="strokes()"
+            [types]="types()"
             [written]="strokeCount()"
             [numbers]="numbers()"
             [showNumbers]="true"
@@ -389,6 +384,9 @@ export class WritingExerciseComponent implements OnDestroy {
   /** The strokes to write, in order. Changing them starts a new exercise. */
   readonly strokes = input.required<readonly string[]>();
 
+  /** KanjiVG's type of each stroke, for the brush that writes the model. */
+  readonly types = input<readonly string[]>([]);
+
   /** Used in the pad's label, so the exercise is described to screen readers. */
   readonly meaning = input('');
 
@@ -440,7 +438,7 @@ export class WritingExerciseComponent implements OnDestroy {
    */
   protected readonly drawnInk = linkedSignal<
     readonly string[],
-    { path: string; points: readonly Point[]; correct: boolean; fault?: Fault }[]
+    { points: readonly Point[]; correct: boolean; fault?: Fault }[]
   >({
     source: this.strokes,
     computation: () => [],
@@ -535,10 +533,8 @@ export class WritingExerciseComponent implements OnDestroy {
     return undefined;
   });
 
-  protected readonly inkPaths = computed(() => this.drawnInk().map(stroke => stroke.path));
-
-  /** The ink as points, for judging where the character is being written. */
-  private readonly inkPoints = computed(() => this.drawnInk().map(stroke => stroke.points));
+  /** The ink as it fell: for the pad, and for judging where it is being written. */
+  protected readonly inkPoints = computed(() => this.drawnInk().map(stroke => stroke.points));
 
   /**
    * Which drawn strokes to point out at the reveal, and only at the reveal:
@@ -673,7 +669,7 @@ export class WritingExerciseComponent implements OnDestroy {
   private judgeQuietly(points: Point[], result: StrokeResult): void {
     const correct = result.result === 'correct';
     this.drawnInk.update(ink =>
-      [...ink, { path: inkPath(points), points, correct, fault: faultOf(result) }]);
+      [...ink, { points, correct, fault: faultOf(result) }]);
     const written = this.written() + 1;
     this.written.set(written);
     if (written >= this.strokeCount()) {

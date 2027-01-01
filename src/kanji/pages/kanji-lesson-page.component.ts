@@ -99,6 +99,8 @@ export class KanjiLessonPageComponent implements OnInit {
 
   readonly strokes = computed<readonly string[]>(() => this.character()?.strokes ?? []);
 
+  readonly types = computed<readonly string[]>(() => this.character()?.types ?? []);
+
   readonly numbers = computed(() => this.character()?.numbers ?? []);
 
   /** Follows the same switches the demonstration's own toggles set. */

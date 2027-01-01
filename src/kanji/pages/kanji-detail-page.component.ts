@@ -109,6 +109,8 @@ export class KanjiDetailPageComponent implements OnInit, OnDestroy {
 
   readonly strokes = computed<readonly string[]>(() => this.character()?.strokes ?? []);
 
+  readonly types = computed<readonly string[]>(() => this.character()?.types ?? []);
+
   readonly numbers = computed(() => this.character()?.numbers ?? []);
 
   // The signal, not getCurrentLang(): that one is a snapshot, so the gloss - and

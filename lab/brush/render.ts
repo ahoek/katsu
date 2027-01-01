@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-import { Character, writeCharacter } from './character';
-import { InkLayer, Paper, Sheet } from './ink';
-import { LARGE, LETTER } from './style';
+import { writeCharacter } from '../../src/kanji/brush/character';
+import { InkLayer, Paper, Sheet } from '../../src/kanji/brush/ink';
+import { LARGE, LETTER } from '../../src/kanji/brush/style';
 
 /** node dist/render.mjs out.png 永火木 [cell px] [columns] [ink] [large|letter] [weight] */
 const [out, text, cellArg = '460', columnsArg = '4', inkArg = '0.85', styleArg = 'large', weightArg = '1'] = process.argv.slice(2);

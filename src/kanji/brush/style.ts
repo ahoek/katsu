@@ -45,3 +45,7 @@ export const LETTER: Style = {
   flow: 0.55,
   wet: 1.25,
 };
+
+export const STYLES = { large: LARGE, letter: LETTER } as const;
+
+export type Brush = keyof typeof STYLES;

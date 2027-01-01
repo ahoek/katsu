@@ -1,8 +1,12 @@
 import { Point, distance, polylineLength } from '../../src/kanji/stroke/geometry';
-import { Character, Hand, Model, modelOf, modelPoses, wetness, writeCharacter } from './character';
-import { Pose, posesOf } from './gesture';
-import { Box, InkLayer, Paper, Sheet } from './ink';
-import { LARGE, LETTER } from './style';
+import { Hand, Model, Skeleton, modelOf, modelPoses, wetness, writeCharacter } from '../../src/kanji/brush/character';
+import { Pose, posesOf } from '../../src/kanji/brush/gesture';
+import { Box, InkLayer, Paper, Sheet } from '../../src/kanji/brush/ink';
+import { LARGE, LETTER } from '../../src/kanji/brush/style';
+
+interface Character extends Skeleton {
+  kanji: string;
+}
 
 declare const CHARACTERS: Character[];
 

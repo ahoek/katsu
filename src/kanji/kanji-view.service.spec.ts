@@ -48,4 +48,18 @@ describe('KanjiViewService', () => {
     expect(view.arrows()).toBe(true);
     expect(view.numbers()).toBe(false);
   });
+
+  it('writes with the large brush until another is chosen, and remembers that', () => {
+    const view = service();
+    expect(view.brush()).toBe('large');
+    view.setBrush('letter');
+
+    expect(service().brush()).toBe('letter');
+  });
+
+  it('does not take a brush it does not know', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ brush: 'toString' }));
+
+    expect(service().brush()).toBe('large');
+  });
 });

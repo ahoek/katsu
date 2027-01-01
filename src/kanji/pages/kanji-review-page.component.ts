@@ -152,6 +152,8 @@ export class KanjiReviewPageComponent implements OnInit {
 
   readonly strokes = computed<readonly string[]>(() => this.character()?.strokes ?? []);
 
+  readonly types = computed<readonly string[]>(() => this.character()?.types ?? []);
+
   readonly numbers = computed(() => this.character()?.numbers ?? []);
 
   readonly meaning = computed(() => {
