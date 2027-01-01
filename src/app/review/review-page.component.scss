@@ -22,13 +22,21 @@
 }
 
 .prompt {
-  margin: 0;
+  display: flex;
+  // Beside the text rather than in it, where it could wrap to a line alone
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
   font-size: .95rem;
   // Most questions take two lines on a phone, so hold that space: the word
   // below stays put while loading and between questions.
   line-height: 1.5;
   min-height: 2lh;
   color: var(--ion-color-medium);
+
+  p {
+    margin: 0;
+  }
 
   // What is being asked is the whole question; let it carry the line.
   strong {
@@ -40,10 +48,10 @@
 .example-toggle {
   background: none;
   border: none;
-  // A finger-sized target that takes no more room in the line than its icon
+  flex: none;
+  // A finger-sized target that takes no more room than its icon
   padding: 12px;
-  margin: -12px -12px -12px -4px;
-  vertical-align: middle;
+  margin: -11px -12px -12px;
   color: var(--app-color-link);
   cursor: pointer;
 

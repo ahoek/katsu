@@ -26,9 +26,8 @@
 
 <ion-content class="patterned" [fullscreen]="true">
   <section class="question frosted-card">
-    <p class="prompt">
-      {{ prompt.lead }}
-      <strong>{{ prompt.asked }}</strong>
+    <div class="prompt">
+      <p>{{ prompt.lead }} <strong>{{ prompt.asked }}</strong></p>
       <button
         class="example-toggle"
         type="button"
@@ -38,7 +37,7 @@
       >
         <ion-icon name="help-circle-outline" aria-hidden="true"></ion-icon>
       </button>
-    </p>
+    </div>
 
     @if (exampleVisible && example; as ex) {
       <div class="example">
