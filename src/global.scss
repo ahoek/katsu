@@ -275,22 +275,6 @@ ion-footer.app-footer {
   }
 }
 
-@keyframes pulse2 {
-  0% {
-    transform: scale(1.1);
-  }
-  50% {
-    transform: scale(0.8);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.pulse {
-  animation: pulse2 500ms linear infinite;
-}
-
 // Seigaiha (traditional wave pattern), tiled at 100x50; the colour may
 // only be in the last layer of the background shorthand.
 ion-content.patterned {

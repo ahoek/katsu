@@ -4,20 +4,9 @@ import { RouterLink } from '@angular/router';
 import {
   IonButton,
   IonButtons,
-  IonCol,
   IonContent,
-  IonFooter,
-  IonGrid,
   IonHeader,
   IonIcon,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonModal,
-  IonNote,
-  IonPopover,
-  IonRow,
-  IonTitle,
   IonToolbar,
   NavController,
 } from '@ionic/angular/standalone';
@@ -65,20 +54,9 @@ import { MenuButtonComponent } from '../components/nav-drawer/menu-button.compon
     RouterLink,
     IonButton,
     IonButtons,
-    IonCol,
     IonContent,
-    IonFooter,
-    IonGrid,
     IonHeader,
     IonIcon,
-    IonItem,
-    IonLabel,
-    IonList,
-    IonModal,
-    IonNote,
-    IonPopover,
-    IonRow,
-    IonTitle,
     IonToolbar,
     TranslatePipe,
     AnswersComponent,
@@ -95,10 +73,11 @@ export class ReviewPageComponent implements OnInit {
   private speech = inject(SpeechService);
   private translate = inject(TranslateService);
 
-  @ViewChild('answerInputNative', { read: ElementRef, static: true })
-  answerInputNative!: ElementRef;
+  @ViewChild('answerInput', { static: true })
+  answerInput!: ElementRef<HTMLInputElement>;
 
-  @ViewChild('settingsModal') settingsModal!: IonModal;
+  @ViewChild('settingsPanel', { static: true })
+  settingsPanel!: ElementRef<HTMLDialogElement>;
 
   exampleVisible = false;
 
@@ -120,6 +99,10 @@ export class ReviewPageComponent implements OnInit {
 
   // Set up the review page
   async ngOnInit() {
+    // Safari has no `closedby`, so there a tap beside the panel needs help
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      this.settingsPanel.nativeElement.addEventListener('click', event => this.closeFromOutside(event));
+    }
     await this.start();
   }
 
@@ -128,13 +111,34 @@ export class ReviewPageComponent implements OnInit {
     if (this.started) {
       this.goToQuestion(this.index);
     } else {
-      this.settingsModal.present();
+      this.openSettings();
     }
   }
 
   // No type means the placeholder question, before there is a real one
   private get started(): boolean {
     return !!this.questions[this.index]?.type;
+  }
+
+  openSettings() {
+    const panel = this.settingsPanel.nativeElement;
+    if (!panel.open) {
+      panel.showModal();
+    }
+  }
+
+  private closeFromOutside(event: MouseEvent) {
+    const panel = this.settingsPanel.nativeElement;
+    // The backdrop is the dialog itself as far as a click can tell
+    if (event.target !== panel) {
+      return;
+    }
+    const { left, right, top, bottom } = panel.getBoundingClientRect();
+    const inside = event.clientX >= left && event.clientX <= right
+      && event.clientY >= top && event.clientY <= bottom;
+    if (!inside) {
+      panel.close();
+    }
   }
 
   /**
@@ -148,7 +152,7 @@ export class ReviewPageComponent implements OnInit {
 
   ionViewDidEnter() {
     // Add IME to answer field
-    const element = this.answerInputNative.nativeElement;
+    const element = this.answerInput.nativeElement;
     const options = {
       IMEMode: true,
     };
@@ -162,7 +166,7 @@ export class ReviewPageComponent implements OnInit {
 
   focusAnswerField() {
     setTimeout(() => {
-      this.answerInputNative.nativeElement.focus();
+      this.answerInput.nativeElement.focus();
     }, 250);
   }
 
@@ -178,20 +182,22 @@ export class ReviewPageComponent implements OnInit {
 
   /**
    * The question sentence, composed from the question type attributes
-   * using the same terms as the settings screen.
+   * using the same terms as the settings screen. What is asked is kept apart
+   * from the words that lead up to it, because it is set heavier.
    */
-  get prompt(): string {
+  get prompt(): { lead: string; asked: string } {
     const question = this.questions[this.index];
     if (!question?.type) {
-      return '';
+      return { lead: '', asked: '' };
     }
     if (this.settings.reverse) {
-      return this.translate.instant('review.prompt-reverse') as string;
+      return { lead: '', asked: this.translate.instant('review.prompt-reverse') as string };
     }
-    const terms = question.attributeTranslationKeys()
+    const asked = question.attributeTranslationKeys()
       .map(key => this.translate.instant(key) as string)
-      .join(' \u00b7 ');
-    return this.translate.instant('review.prompt', { terms }) as string;
+      // The dot holds on to the term before it, so no line starts with one
+      .join('\u00a0\u00b7 ');
+    return { lead: this.translate.instant('review.prompt') as string, asked };
   }
 
   toggleExample() {
@@ -232,7 +238,7 @@ export class ReviewPageComponent implements OnInit {
       this.goToQuestion(this.index + 1);
     } else {
       // Nothing left to ask with these settings, so that is what to change
-      this.settingsModal.present();
+      this.openSettings();
     }
   }
 
@@ -247,14 +253,6 @@ export class ReviewPageComponent implements OnInit {
 
   showSummary() {
     this.navCtrl.navigateForward('/summary');
-  }
-
-  /**
-   * Open the preferences on top of the running session; the back button
-   * returns to the current question.
-   */
-  openPreferences() {
-    this.navCtrl.navigateForward('/preferences');
   }
 
   /**

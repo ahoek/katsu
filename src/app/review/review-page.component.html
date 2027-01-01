@@ -7,12 +7,16 @@
       </ion-button>
     </ion-buttons>
 
-    <span class="question-counter">
+    <span class="counter">
       {{'summary.question'|translate}} {{index + 1}}
     </span>
 
     <ion-buttons slot="end">
-      <ion-button id="open-review-menu" [attr.aria-label]="'review.settings'|translate">
+      <ion-button
+        (click)="openSettings()"
+        [attr.aria-label]="'review.settings'|translate"
+        aria-haspopup="dialog"
+      >
         <ion-icon slot="icon-only" name="options-outline"></ion-icon>
       </ion-button>
       <app-menu-button></app-menu-button>
@@ -20,181 +24,147 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-popover trigger="open-review-menu" [dismissOnSelect]="true">
-  <ng-template>
-    <ion-list lines="none">
-      <ion-item [button]="true" [detail]="false" (click)="settingsModal.present()">
-        <ion-icon slot="start" name="options-outline" aria-hidden="true"></ion-icon>
-        <ion-label>{{'setting.title'|translate}}</ion-label>
-      </ion-item>
-      <ion-item [button]="true" [detail]="false" (click)="openPreferences()">
-        <ion-icon slot="start" name="settings-outline" aria-hidden="true"></ion-icon>
-        <ion-label>{{'preferences.title'|translate}}</ion-label>
-      </ion-item>
-    </ion-list>
-  </ng-template>
-</ion-popover>
+<ion-content class="patterned" [fullscreen]="true">
+  <section class="question frosted-card">
+    <p class="prompt">
+      {{ prompt.lead }}
+      <strong>{{ prompt.asked }}</strong>
+      <button
+        class="example-toggle"
+        type="button"
+        (click)="toggleExample()"
+        [attr.aria-label]="'review.example'|translate"
+        [attr.aria-expanded]="exampleVisible"
+      >
+        <ion-icon name="help-circle-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </p>
 
-<ion-content [class]="classNames()" class="patterned" [fullscreen]="true">
-  <ion-grid fixed="true">
-    <ion-row>
-      <ion-col>
-        <p class="question-prompt">
-          {{ prompt }}
-          <button
-            class="example-toggle"
-            type="button"
-            (click)="toggleExample()"
-            [attr.aria-label]="'review.example'|translate"
-            [attr.aria-expanded]="exampleVisible"
-          >
-            <ion-icon name="help-circle-outline" aria-hidden="true"></ion-icon>
-          </button>
+    @if (exampleVisible && example; as ex) {
+      <div class="example">
+        <p class="example__explanation">{{'review.example-explanation'|translate}}</p>
+        <p class="example__pair" lang="ja">
+          <app-furigana [input]="ex.from"></app-furigana>
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          <app-furigana [input]="ex.to"></app-furigana>
         </p>
-        @if (exampleVisible && example; as ex) {
-          <div class="example">
-            <p class="example__explanation">{{'review.example-explanation'|translate}}</p>
-            <p class="example__pair" lang="ja">
-              <app-furigana [input]="ex.from"></app-furigana>
-              <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
-              <app-furigana [input]="ex.to"></app-furigana>
+        <a class="example__more" routerLink="/information">
+          {{'review.example-more'|translate}}
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+        </a>
+      </div>
+    }
+
+    <div class="word">
+      <app-furigana class="word__japanese" [input]="currentQuestion()"></app-furigana>
+      @if (settings.showMeaning) {
+        <span class="word__meaning">{{questions[index].meaning}}</span>
+      }
+    </div>
+
+    <form (submit)="checkAnswer(questions[index])" [class]="classNames()">
+      <div class="field">
+        <input
+          #answerInput
+          lang="ja"
+          [attr.aria-label]="'review.answer'|translate"
+          [(ngModel)]="questions[index].givenAnswer"
+          (ngModelChange)="onAnswerChange()"
+          [ngModelOptions]="{standalone: true}"
+          class="field__input"
+          type="text"
+          placeholder="答え"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+
+        <!-- Star burst on a correct answer; purely decorative -->
+        <div class="sparkles" aria-hidden="true">
+          <span class="sparkle"></span>
+          <span class="sparkle"></span>
+          <span class="sparkle"></span>
+          <span class="sparkle"></span>
+          <span class="sparkle"></span>
+          <span class="sparkle"></span>
+        </div>
+      </div>
+
+      <!-- The verdict takes the place of Skip, so the button that checks and
+           then moves on never leaves its spot. The live region stays in the
+           DOM, empty, so that screen readers announce what appears in it. -->
+      <div class="actions">
+        <div class="actions__verdict" aria-live="polite">
+          @if (questions[index].invalid) {
+            <p class="feedback feedback--invalid">
+              <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+              {{'review.invalid'|translate}}
             </p>
-            <a class="example__more" routerLink="/information">
-              {{'review.example-more'|translate}}
-              <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
-            </a>
-          </div>
+          }
+          @if (questions[index].correct === true) {
+            <p class="feedback feedback--correct">
+              <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
+              {{'review.correct'|translate}}
+            </p>
+          }
+          @if (questions[index].correct === false) {
+            <p class="feedback feedback--incorrect">
+              <ion-icon name="close-circle" aria-hidden="true"></ion-icon>
+              {{'review.incorrect'|translate}}
+            </p>
+          }
+        </div>
+
+        @if (!questions[index].answered && !questions[index].invalid) {
+          <ion-button
+            class="actions__skip"
+            fill="outline"
+            color="medium"
+            (mousedown)="keepKeyboardOpen($event)"
+            (click)="nextQuestion()"
+          >
+            {{'review.skip'|translate}}
+          </ion-button>
         }
-        <ion-item class="dictionary">
-          <app-furigana
-            class="dictionary__word"
-            [input]="currentQuestion()"
-          ></app-furigana>
 
-          @if (settings.showMeaning) {
-            <ion-note
-              slot="end"
-              class="dictionary__meaning note"
-            >
-              {{questions[index]?.meaning}}
-            </ion-note>
+        <ion-button
+          class="actions__go"
+          type="submit"
+          (mousedown)="keepKeyboardOpen($event)"
+        >
+          @if (questions[index].answered) {
+            {{'review.next'|translate}}
+            <ion-icon slot="end" name="arrow-forward"></ion-icon>
+          } @else {
+            {{'review.check'|translate}}
           }
-        </ion-item>
+        </ion-button>
+      </div>
+    </form>
 
-        <form (submit)="checkAnswer(questions[index])" class="answer-form">
-          <ion-item class="answer-item" lines="full">
-            <input
-              #answerInput
-              #answerInputNative
-              lang="ja"
-              [attr.aria-label]="'review.answer'|translate"
-              [(ngModel)]="questions[index].givenAnswer"
-              (ngModelChange)="onAnswerChange()"
-              [ngModelOptions]="{standalone: true}"
-              class="answer-input"
-              type="text"
-              placeholder="答え"
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="none"
-              spellcheck="false"
-            />
-            <ion-button
-              slot="end"
-              fill="clear"
-              type="submit"
-              [attr.aria-label]="(questions[index]?.answered ? 'review.next' : 'review.check')|translate"
-              (mousedown)="keepKeyboardOpen($event)"
-              [class.pulse]="questions[index]?.answered"
-            >
-              <ion-icon name="arrow-forward"></ion-icon>
-            </ion-button>
-          </ion-item>
-
-          <!-- Star burst on a correct answer; purely decorative -->
-          <div class="sparkles" aria-hidden="true">
-            <span class="sparkle"></span>
-            <span class="sparkle"></span>
-            <span class="sparkle"></span>
-            <span class="sparkle"></span>
-            <span class="sparkle"></span>
-            <span class="sparkle"></span>
-          </div>
-        </form>
-
-        <!-- The verdict shares the row with Skip, which acts on the current
-             question, so it costs no vertical space on a screen filled by the
-             keyboard. Both live regions stay in the DOM, empty, so that screen
-             readers announce what appears in them. -->
-        <div class="status-row">
-          <div class="feedback-slot" aria-live="polite">
-            @if (questions[index]?.invalid) {
-              <p class="feedback feedback--invalid">
-                <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
-                {{'review.invalid'|translate}}
-              </p>
-            }
-            @if (questions[index]?.correct === true) {
-              <p class="feedback feedback--correct">
-                <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
-                {{'review.correct'|translate}}
-              </p>
-            }
-            @if (questions[index]?.correct === false) {
-              <p class="feedback feedback--incorrect">
-                <ion-icon name="close-circle" aria-hidden="true"></ion-icon>
-                {{'review.incorrect'|translate}}
-              </p>
-            }
-          </div>
-
-          <!-- Once answered, the arrow beside the answer moves on, so there is
-               nothing left to skip -->
-          @if (!questions[index]?.answered) {
-            <ion-button
-              class="skip-button"
-              fill="clear"
-              size="small"
-              color="medium"
-              (mousedown)="keepKeyboardOpen($event)"
-              (click)="nextQuestion()"
-            >
-              {{'review.skip'|translate}}
-              <ion-icon slot="end" name="arrow-forward"></ion-icon>
-            </ion-button>
-          }
-        </div>
-
-        <div aria-live="polite">
-          @if (questions[index]?.correct === false) {
-            <app-answers [question]="questions[index]"></app-answers>
-          }
-        </div>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
+    <div aria-live="polite">
+      @if (questions[index].correct === false) {
+        <app-answers class="answer" [question]="questions[index]"></app-answers>
+      }
+    </div>
+  </section>
 </ion-content>
 
 <!-- In-session settings; newly generated questions use the changed values -->
-<ion-modal #settingsModal (didDismiss)="onSettingsClosed()">
-  <ng-template>
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>{{'setting.title'|translate}}</ion-title>
-        <ion-buttons slot="end">
-          <ion-button (click)="settingsModal.dismiss()">
-            {{'summary.close'|translate}}
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content>
-      <app-review-settings></app-review-settings>
-    </ion-content>
-    @if (!settings.hasQuestions) {
-      <ion-footer>
-        <p class="settings-hint" role="status">{{'setting.incomplete'|translate}}</p>
-      </ion-footer>
-    }
-  </ng-template>
-</ion-modal>
+<dialog
+  #settingsPanel
+  class="panel"
+  closedby="any"
+  aria-labelledby="review-settings-title"
+  (close)="onSettingsClosed()"
+>
+  <div class="panel__head">
+    <h2 id="review-settings-title">{{'setting.title'|translate}}</h2>
+    <ion-button (click)="settingsPanel.close()">{{'summary.close'|translate}}</ion-button>
+  </div>
+  <app-review-settings class="panel__body"></app-review-settings>
+  @if (!settings.hasQuestions) {
+    <p class="panel__hint" role="status">{{'setting.incomplete'|translate}}</p>
+  }
+</dialog>

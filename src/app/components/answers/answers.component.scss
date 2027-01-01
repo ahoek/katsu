@@ -1,13 +1,6 @@
+// No surface of its own: it is always part of the card it explains.
 :host {
   display: block;
-  margin: 4px 16px 12px;
-}
-
-.correct-answer {
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--ion-border-color, #ddd);
-  background: var(--ion-background-color-step-50, #fff);
 }
 
 .correct-answer__values {
@@ -18,7 +11,7 @@
 }
 
 .correct-answer__value {
-  font-size: 1.8rem;
+  font-size: 1.6rem;
 
   // Alternative accepted answers are less prominent
   &:not(:first-child) {
