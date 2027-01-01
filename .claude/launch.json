@@ -12,6 +12,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "4300", "--directory", "dist/browser"],
       "port": 4300
+    },
+    {
+      "name": "brush-lab",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4310", "--directory", "lab/brush/dist"],
+      "port": 4310
     }
   ]
 }

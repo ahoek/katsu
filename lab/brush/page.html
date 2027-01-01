@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Katsu penseel-lab</title>
+<meta name="claude:search" content="A Japanese calligraphy practice sheet: write kanji with a finger, mouse or pen and the line comes out as sumi ink from a brush on paper. Pick a kanji, watch it being written, trace it, or write freely; ink and brush size can be changed. Also called a shodo or brush lettering simulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--felt:#20242b;--felt-2:#2b3039;--line:#434a56;--text:#edeae2;--soft:#b4b6ba;--shu:#e8573f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--felt);color:var(--text);color-scheme:dark;font:16px/1.5 "Hiragino Sans","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+main{display:grid;gap:20px;max-width:1120px;margin:auto;padding:16px}
+.desk{position:relative;width:min(100%,calc(100svh - 32px));max-width:720px;justify-self:center;aspect-ratio:1;box-shadow:0 1px 0 #0006,0 14px 30px #0007}
+canvas,#guide{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas{touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#guide{pointer-events:none;fill:none;stroke:var(--shu);stroke-width:1;stroke-linecap:round;opacity:.45}
+#guide path.next{stroke-width:2;opacity:1}
+#guide path.done,#guide[hidden]{display:none}
+.side{display:grid;gap:18px;align-content:start}
+h1{font-size:22px;line-height:1.2;margin:0}
+#status{margin:2px 0 0;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,#kanji{font:inherit;color:inherit;background:var(--felt-2);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 16px}
+button{cursor:pointer}
+button:hover{border-color:var(--soft)}
+#show{background:var(--shu);border-color:var(--shu);color:#1b0c08;font-weight:700}
+#kanji{width:84px;font-size:28px;text-align:center;padding:0}
+#examples button{width:44px;padding:0;font-size:24px}
+#examples button[aria-pressed=true]{border-color:var(--shu);color:var(--shu)}
+label{display:flex;align-items:center;gap:10px;min-height:44px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--shu)}
+.slider{display:grid;grid-template-columns:72px 1fr;gap:0 12px}
+input[type=range]{width:100%;accent-color:var(--shu)}
+.slider small{grid-column:2;display:flex;justify-content:space-between;color:var(--soft);font-size:13px;margin-top:-10px}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+footer{color:var(--soft);font-size:13px}
+footer a{color:inherit}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 300px;gap:32px;padding:24px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="desk">
+    <canvas id="sheet" role="img" aria-label="Vel papier om op te schrijven"></canvas>
+    <svg id="guide" viewBox="0 0 109 109" aria-hidden="true"></svg>
+  </div>
+  <div class="side">
+    <div><h1>Penseel-lab</h1><p id="status" aria-live="polite"></p></div>
+    <div class="row">
+      <button type="button" id="show">Doe voor</button>
+      <button type="button" id="undo">Streek terug</button>
+      <button type="button" id="clear">Nieuw vel</button>
+    </div>
+    <div class="row">
+      <input id="kanji" lang="ja" aria-label="Kanji" autocomplete="off" value="永">
+      <button type="button" id="random">Willekeurige kanji</button>
+    </div>
+    <div class="row" id="examples" lang="ja"></div>
+    <div>
+      <label><input type="checkbox" id="traced" checked> Lijn om te volgen</label>
+      <label><input type="checkbox" id="free"> Vrij schrijven</label>
+    </div>
+    <div class="slider"><label for="ink">Inkt</label><input type="range" id="ink" min="0.55" max="1.15" step="0.05" value="1"><small><span>droog</span><span>nat</span></small></div>
+    <div class="slider"><label for="weight">Penseel</label><input type="range" id="weight" min="0.6" max="1.3" step="0.05" value="1"><small><span>fijn</span><span>zwaar</span></small></div>
+    <footer>Streekvolgorde: <a href="https://kanjivg.tagaini.net/">KanjiVG</a>, CC BY-SA 3.0</footer>
+  </div>
+</main>
+<script>
+const CHARACTERS = /*characters*/;
+</script>
+<script type="module">
+/*script*/
+</script>
+</body>
+</html>

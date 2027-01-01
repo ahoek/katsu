@@ -27,6 +27,12 @@ export interface GestureOptions {
   width: number;
   /** The stroke is still being written, so it has no ending yet. */
   open?: boolean;
+  /** Drawn by a fingertip, which trembles more than a brush can follow. */
+  handmade?: boolean;
+  /** Heading of the first stretch, for a stroke too short to show it yet. */
+  heading?: number;
+  /** Whether the hand was still moving as it left the paper, when nothing else says how a stroke ends. */
+  flung?: boolean;
   /** Makes this stroke its own; the same seed is the same hand. */
   seed?: number;
   /** Expected full length, which is what an open stroke paces itself by. */
@@ -123,7 +129,10 @@ function lateBend(points: readonly Point[], width: number): Corner | undefined {
 
 function endingOf(type: string | undefined, points: readonly Point[], corners: Corner[], length: number, width: number): Ending {
   const symbol = [...(type ?? '')].find(c => c in ENDINGS || '㇐㇑㇕㇗㇄㇅㇍㇎㇘㇞㇜'.includes(c));
-  if (symbol && ENDINGS[symbol] === 'hook') {
+  const end = points.length - 1;
+  const leaving = degrees(points[Math.max(0, end - Math.round(2.4 / STEP))], points[end]);
+  // Without a type only a flick up or back can be told from a last 折れ.
+  if (symbol ? ENDINGS[symbol] === 'hook' : leaving < -20 || leaving > 125) {
     const bend = lateBend(points, width);
     const known = corners[corners.length - 1];
     if (bend && !(known && known.angle > 60 && Math.abs(known.s - bend.s) < width * 1.2)) {
@@ -215,11 +224,22 @@ function keyAt(keys: readonly Key[], s: number, field: keyof Key): number {
   return keys[keys.length - 1][field];
 }
 
+/** Steadies each run between two corners by itself, so the corners stay where they are. */
+function calm(points: Point[], corners: Corner[]): Point[] {
+  const marks = [0, ...corners.map(corner => Math.round(corner.s / STEP)), points.length - 1];
+  const out: Point[] = [points[0]];
+  for (let m = 1; m < marks.length; m++) {
+    const run = points.slice(marks[m - 1], marks[m] + 1);
+    out.push(...steady(steady(run, 4.5), 2.5).slice(1));
+  }
+  return out;
+}
+
 /**
  * A level stroke is drawn in one pull from the arm. What the skeleton or a
  * fingertip bends a little between its ends, the brush mostly does not.
  */
-function straighten(points: Point[], corners: Corner[], w: number): Point[] {
+function straighten(points: Point[], corners: Corner[], w: number, handmade: boolean): Point[] {
   const marks = [0, ...corners.map(corner => Math.round(corner.s / STEP)), points.length - 1];
   const out = [...points];
   for (let m = 1; m < marks.length; m++) {
@@ -228,13 +248,15 @@ function straighten(points: Point[], corners: Corner[], w: number): Point[] {
     const a = points[from];
     const b = points[to];
     const span = distance(a, b);
-    if (span < w * 0.8 || Math.abs(b.y - a.y) > Math.abs(b.x - a.x) * 0.42 || b.x < a.x) {
+    const level = Math.abs(b.y - a.y) < Math.abs(b.x - a.x) * 0.42 && b.x > a.x;
+    const upright = handmade && Math.abs(b.x - a.x) < (b.y - a.y) * 0.2;
+    if (span < w * 0.8 || !(level || upright)) {
       continue;
     }
     const nx = -(b.y - a.y) / span;
     const ny = (b.x - a.x) / span;
     const off = points.slice(from, to + 1).map(p => (p.x - a.x) * nx + (p.y - a.y) * ny);
-    const keep = Math.max(...off.map(Math.abs)) < w * 0.42 ? 0.35 : 1;
+    const keep = Math.max(...off.map(Math.abs)) < w * (level ? 0.42 : 0.22) ? 0.35 : 1;
     off.forEach((d, i) => {
       out[from + i] = { x: points[from + i].x - nx * d * (1 - keep), y: points[from + i].y - ny * d * (1 - keep) };
     });
@@ -314,8 +336,14 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
   const count = Math.max(3, Math.round(polylineLength(line) / STEP) + 1);
   let points = steady(resample(line, count), 0.9);
   const corners = cornersOf(points, w);
-  const ending = endingOf(type, points, corners, (points.length - 1) * STEP, w);
-  points = straighten(points, corners, w);
+  let ending = endingOf(type, points, corners, (points.length - 1) * STEP, w);
+  if (!type && (open || options.flung === false) && ending !== 'dot' && ending !== 'hook') {
+    ending = 'stop';
+  }
+  if (options.handmade) {
+    points = calm(points, corners);
+  }
+  points = straighten(points, corners, w, options.handmade ?? false);
   if (!open) {
     points = carryThrough(points, ending, corners, w);
   }
@@ -327,7 +355,9 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
     const r = Math.round(w * 0.25 / STEP);
     return degrees(points[Math.max(0, i - r)], points[Math.min(points.length - 1, i + r)]);
   };
-  const start = headingAt(Math.min(length * 0.3, w * 0.9));
+  const start = length < w * 1.2 && options.heading !== undefined
+    ? options.heading
+    : headingAt(Math.min(length * 0.3, w * 0.9));
   const opening = openingOf(type, start, ending, planned < w * 3.2);
 
   const keys: Key[] = [];
@@ -394,15 +424,13 @@ export function posesOf(raw: readonly Point[], options: GestureOptions): Pose[] 
   }
 
   // 収筆
-  const tail = length;
+  const tail = ending === 'hook' && open ? Math.max(length, hookFrom! + w * 1.6) : planned;
   const last = bodyOf(headingAt(length - w * 0.5));
-  switch (open ? 'open' : ending) {
-    case 'open':
-      if (ending === 'foot' || ending === 'dot') {
-        keys.push({ s: planned * 0.8, press: ending === 'foot' ? 1.2 : 1, lean: ending === 'foot' ? 76 : 48, anchor: 0.4, speed: pace });
-      }
-      break;
+  switch (ending) {
     case 'stop': {
+      if (open) {
+        break;
+      }
       const level = Math.abs(Math.sin(headingAt(length - w * 0.5) * Math.PI / 180)) < 0.5;
       keys.push({ s: tail, press: last.press * (level ? 1.18 : 1.05), lean: level ? 50 : last.lean + 3, anchor: level ? edge(last, last.press * 1.18) : 0.5, speed: 20 });
       break;
