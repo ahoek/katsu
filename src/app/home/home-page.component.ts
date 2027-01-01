@@ -43,14 +43,15 @@ export class HomePageComponent implements OnInit {
   settings = inject(SettingsService);
 
   /**
-   * Session summary shown above the start button, e.g. "N3 · 2 forms"
+   * Session summary shown above the start button, e.g. "N3 · 2 forms", or
+   * what is still missing when there is nothing to start
    */
   get summary(): string {
     const s = this.settings;
-    const formCount = [
-      s.normal, s.teForm, s.volitional, s.taiForm, s.tariForm, s.potential,
-      s.imperative, s.conditional, s.passive, s.causative, s.causativePassive,
-    ].filter(Boolean).length;
+    if (!s.hasQuestions) {
+      return this.translate.instant('setting.incomplete') as string;
+    }
+    const formCount = s.activeFormCount;
     const forms = this.translate.instant(formCount === 1 ? 'home.summary.form' : 'home.summary.forms');
     return `${s.jlptLevel.toUpperCase()} · ${formCount} ${forms}`;
   }

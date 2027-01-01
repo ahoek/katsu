@@ -174,7 +174,7 @@
 </ion-content>
 
 <!-- In-session settings; newly generated questions use the changed values -->
-<ion-modal #settingsModal>
+<ion-modal #settingsModal (didDismiss)="onSettingsClosed()">
   <ng-template>
     <ion-header>
       <ion-toolbar>
@@ -189,5 +189,10 @@
     <ion-content>
       <app-review-settings></app-review-settings>
     </ion-content>
+    @if (!settings.hasQuestions) {
+      <ion-footer>
+        <p class="settings-hint" role="status">{{'setting.incomplete'|translate}}</p>
+      </ion-footer>
+    }
   </ng-template>
 </ion-modal>

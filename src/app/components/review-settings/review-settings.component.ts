@@ -2,11 +2,9 @@ import { Component, inject } from '@angular/core';
 import { IonIcon } from '@ionic/angular/standalone';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { SettingsService } from '../../shared/settings.service';
+import { FormKey, SettingsService } from '../../shared/settings.service';
 
-type ToggleKey = 'normal' | 'teForm' | 'volitional' | 'taiForm' | 'tariForm'
-  | 'potential' | 'imperative' | 'conditional' | 'passive' | 'causative'
-  | 'causativePassive' | 'verb' | 'iAdjective' | 'naAdjective'
+type ToggleKey = FormKey | 'verb' | 'iAdjective' | 'naAdjective'
   | 'polite' | 'plain' | 'nonPast' | 'past' | 'positive' | 'negative';
 
 interface Chip {
@@ -14,7 +12,6 @@ interface Chip {
   label: string;
   glyph?: string;
   icon?: string;
-  verbOnly?: boolean;
   note?: string;
 }
 
@@ -35,15 +32,15 @@ export class ReviewSettingsComponent {
   readonly forms: Chip[] = [
     { key: 'normal', glyph: '〜', label: 'setting.form.normal' },
     { key: 'teForm', glyph: 'て', label: 'setting.form.te-form' },
-    { key: 'volitional', glyph: 'よう', label: 'setting.form.volitional', verbOnly: true },
-    { key: 'taiForm', glyph: 'たい', label: 'setting.form.tai-form', verbOnly: true },
+    { key: 'volitional', glyph: 'よう', label: 'setting.form.volitional' },
+    { key: 'taiForm', glyph: 'たい', label: 'setting.form.tai-form' },
     { key: 'tariForm', glyph: 'たり', label: 'setting.form.tari-form' },
-    { key: 'potential', glyph: 'れる', label: 'setting.form.potential', verbOnly: true },
-    { key: 'imperative', glyph: 'ろ', label: 'setting.form.imperative', verbOnly: true },
+    { key: 'potential', glyph: 'れる', label: 'setting.form.potential' },
+    { key: 'imperative', glyph: 'ろ', label: 'setting.form.imperative' },
     { key: 'conditional', glyph: 'ば', label: 'setting.form.conditional', note: 'setting.form.conditional-note' },
-    { key: 'passive', glyph: 'られる', label: 'setting.form.passive', verbOnly: true },
-    { key: 'causative', glyph: 'させる', label: 'setting.form.causative', verbOnly: true },
-    { key: 'causativePassive', glyph: 'させられる', label: 'setting.form.causative-passive', verbOnly: true },
+    { key: 'passive', glyph: 'られる', label: 'setting.form.passive' },
+    { key: 'causative', glyph: 'させる', label: 'setting.form.causative' },
+    { key: 'causativePassive', glyph: 'させられる', label: 'setting.form.causative-passive' },
   ];
 
   readonly wordTypes: Chip[] = [
@@ -70,7 +67,7 @@ export class ReviewSettingsComponent {
   readonly levels = ['n5', 'n4', 'n3', 'n2', 'n1'];
 
   isOn(key: ToggleKey): boolean {
-    return this.settings[key];
+    return this.settings[key] && this.settings.isAvailable(key);
   }
 
   toggle(key: ToggleKey) {
@@ -79,7 +76,7 @@ export class ReviewSettingsComponent {
   }
 
   isDisabled(chip: Chip): boolean {
-    return chip.verbOnly === true && !this.settings.verb;
+    return !this.settings.isAvailable(chip.key);
   }
 
   setLevel(level: string) {

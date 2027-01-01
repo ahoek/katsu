@@ -5,6 +5,18 @@ import { Injectable, inject } from '@angular/core';
 import { Storage } from '@ionic/storage';
 import { TranslateService } from '@ngx-translate/core';
 
+const FORMS = [
+  'normal', 'teForm', 'volitional', 'taiForm', 'tariForm', 'potential',
+  'imperative', 'conditional', 'passive', 'causative', 'causativePassive',
+] as const;
+
+export type FormKey = typeof FORMS[number];
+
+// Forms an adjective does not have
+const VERB_FORMS: readonly string[] = [
+  'volitional', 'taiForm', 'potential', 'imperative', 'passive', 'causative', 'causativePassive',
+] satisfies FormKey[];
+
 @Injectable({
   providedIn: 'root'
 })
@@ -298,7 +310,11 @@ export class SettingsService {
     await this.storageReady;
     const settingsJson = await this.storage.get('settings');
     if (settingsJson) {
-      Object.assign(this, JSON.parse(settingsJson));
+      // Past the setters: those turn other settings on to go with a new
+      // choice, and a stored selection has to come back as it was left.
+      for (const [key, value] of Object.entries(JSON.parse(settingsJson))) {
+        (this as unknown as Record<string, unknown>)[`_${key}`] = value;
+      }
     } else {
       this.store();
     }
@@ -315,6 +331,28 @@ export class SettingsService {
     this.storageReady.then(() => this.storage.set('settings', JSON.stringify(settings)));
   }
 
+  /** Whether a form exists for the chosen word types */
+  isAvailable(key: string): boolean {
+    return this.verb || !VERB_FORMS.includes(key);
+  }
+
+  /**
+   * Whether a form is practised. A verb form stays chosen while verbs are
+   * off, so turning them back on brings it back, but until then it is out.
+   */
+  isActive(form: FormKey): boolean {
+    return this[form] && this.isAvailable(form);
+  }
+
+  get activeFormCount(): number {
+    return FORMS.filter(form => this.isActive(form)).length;
+  }
+
+  /** Whether the current choices leave anything to ask */
+  get hasQuestions(): boolean {
+    return this.getQuestionTypeOptions().length > 0;
+  }
+
   // Get the available question options
   getQuestionTypeOptions(): string[] {
     const options: string[] = [];
@@ -322,7 +360,7 @@ export class SettingsService {
     this.addNormal(options);
     this.addTeForm(options);
 
-    if (this.volitional) {
+    if (this.isActive('volitional')) {
       if (this.plain) {
         options.push('volitional-plain');
       }
@@ -331,11 +369,11 @@ export class SettingsService {
       }
     }
 
-    if (this.potential) {
+    if (this.isActive('potential')) {
       this.addNormalOptionsFor('potential', options);
     }
 
-    if (this.imperative) {
+    if (this.isActive('imperative')) {
       if (this.positive) {
         options.push('imperative-positive');
       }
@@ -346,7 +384,7 @@ export class SettingsService {
 
     this.addConditional(options);
 
-    if (this.taiForm) {
+    if (this.isActive('taiForm')) {
       this.addNormalOptionsFor('tai-form-verb', options);
     }
 
@@ -376,15 +414,15 @@ export class SettingsService {
       }
     }
 
-    if (this.passive) {
+    if (this.isActive('passive')) {
       this.addPassive(options);
     }
 
-    if (this.causative) {
+    if (this.isActive('causative')) {
       this.addCausative(options);
     }
 
-    if (this.causativePassive) {
+    if (this.isActive('causativePassive')) {
       this.addCausativePassive(options);
     }
     return options;

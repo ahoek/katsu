@@ -33,6 +33,7 @@ export class QuestionDataService {
   /**
    * Load the word data and produce the first question. Questions are then
    * generated on demand via next(), for an endless practice session.
+   * When the settings leave nothing to ask, the list stays as it was.
    */
   async load(): Promise<Question[]> {
     await this.settings.userSettings();
@@ -42,13 +43,16 @@ export class QuestionDataService {
     this.refillPool();
 
     const first = this.generateQuestion();
-    this.questions.set(first ? [first] : []);
-    this.index.set(0);
+    if (first) {
+      this.questions.set([first]);
+      this.index.set(0);
+    }
     return this.questions();
   }
 
   /**
-   * Generate the next question and append it. There is always a next one.
+   * Generate the next question and append it. There is always a next one,
+   * unless the settings leave nothing to ask.
    */
   next(): Question | undefined {
     const question = this.generateQuestion();

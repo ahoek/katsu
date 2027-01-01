@@ -6,6 +6,7 @@ import {
   IonButtons,
   IonCol,
   IonContent,
+  IonFooter,
   IonGrid,
   IonHeader,
   IonIcon,
@@ -66,6 +67,7 @@ import { MenuButtonComponent } from '../components/nav-drawer/menu-button.compon
     IonButtons,
     IonCol,
     IonContent,
+    IonFooter,
     IonGrid,
     IonHeader,
     IonIcon,
@@ -96,6 +98,8 @@ export class ReviewPageComponent implements OnInit {
   @ViewChild('answerInputNative', { read: ElementRef, static: true })
   answerInputNative!: ElementRef;
 
+  @ViewChild('settingsModal') settingsModal!: IonModal;
+
   exampleVisible = false;
 
   get questions(): Question[] {
@@ -116,9 +120,30 @@ export class ReviewPageComponent implements OnInit {
 
   // Set up the review page
   async ngOnInit() {
-    this.dataService.load().then(() => {
+    await this.start();
+  }
+
+  private async start() {
+    await this.dataService.load();
+    if (this.started) {
       this.goToQuestion(this.index);
-    });
+    } else {
+      this.settingsModal.present();
+    }
+  }
+
+  // No type means the placeholder question, before there is a real one
+  private get started(): boolean {
+    return !!this.questions[this.index]?.type;
+  }
+
+  /**
+   * A session that had nothing to ask begins once the settings allow it
+   */
+  onSettingsClosed() {
+    if (!this.started && this.settings.hasQuestions) {
+      this.start();
+    }
   }
 
   ionViewDidEnter() {
@@ -205,6 +230,9 @@ export class ReviewPageComponent implements OnInit {
     } else if (this.dataService.next()) {
       // Endless: generate a fresh question and move to it
       this.goToQuestion(this.index + 1);
+    } else {
+      // Nothing left to ask with these settings, so that is what to change
+      this.settingsModal.present();
     }
   }
 
@@ -244,6 +272,9 @@ export class ReviewPageComponent implements OnInit {
   }
 
   checkAnswer(question: Question) {
+    if (!this.started) {
+      return;
+    }
     question.checkAnswer();
 
     // The answer could not be read as Japanese: show an error and wait.

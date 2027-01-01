@@ -14,9 +14,10 @@
 </ion-content>
 
 <ion-footer class="app-footer">
-  <p class="session-summary">{{ summary }}</p>
+  <p class="session-summary" role="status">{{ summary }}</p>
   <ion-button
     (click)="startReview()"
+    [disabled]="!settings.hasQuestions"
     size="large"
     class="start-review"
   >

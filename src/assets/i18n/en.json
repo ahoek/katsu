@@ -2,6 +2,7 @@
   "setting": {
     "title": "Choose conjugation settings",
     "info": "Guide",
+    "incomplete": "Choose at least one option in every group.",
     "group-title": {
       "form": "Form",
       "part-of-speech": "Part of speech",
