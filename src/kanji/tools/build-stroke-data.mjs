@@ -44,11 +44,16 @@ const deckStrokes = new Map();
 
 /**
  * Pull the stroke paths out of a KanjiVG document, ordered by stroke number.
- * Ids look like `kvg:06c34-s2`; the suffix is the stroke's position.
+ * Ids look like `kvg:06c34-s2`; the suffix is the stroke's position. The type
+ * (㇐, ㇚) says how a brush ends each one, which the line alone does not.
  */
 function strokePaths(svg, kanji) {
-  const strokes = [...svg.matchAll(/<path id="kvg:[^"]*?-s(\d+)"[^>]*?\sd="([^"]+)"/g)]
-    .map(([, number, d]) => ({ number: Number(number), d: d.trim() }))
+  const strokes = [...svg.matchAll(/<path id="kvg:[^"]*?-s(\d+)"([^>]*?)\sd="([^"]+)"/g)]
+    .map(([, number, attributes, d]) => ({
+      number: Number(number),
+      d: d.trim(),
+      type: /kvg:type="([^"]*)"/.exec(attributes)?.[1] ?? '',
+    }))
     .sort((a, b) => a.number - b.number);
 
   if (!strokes.length) {
@@ -59,7 +64,7 @@ function strokePaths(svg, kanji) {
       throw new Error(`Stroke numbers for ${kanji} are not consecutive`);
     }
   });
-  return strokes.map(stroke => stroke.d);
+  return { strokes: strokes.map(stroke => stroke.d), types: strokes.map(stroke => stroke.type) };
 }
 
 /**
@@ -93,7 +98,7 @@ function strokeNumbers(svg, kanji, strokeCount) {
 
 async function fetchKanji(entry, ranks) {
   const svg = await fetchSvg(entry.kanji);
-  const strokes = strokePaths(svg, entry.kanji);
+  const { strokes, types } = strokePaths(svg, entry.kanji);
   deckStrokes.set(entry.kanji, strokes.length);
   const parts = partsOf(svg, entry.kanji, deckKanji, deckStrokes);
   return {
@@ -104,6 +109,7 @@ async function fetchKanji(entry, ranks) {
     // so the app can take the field's presence as the whole question.
     ...(parts.length ? { parts } : {}),
     strokes,
+    types,
     numbers: strokeNumbers(svg, entry.kanji, strokes.length),
   };
 }
@@ -141,13 +147,14 @@ async function fetchRadical(radical, characters) {
     throw new Error(`Radical ${radical.shape} names ${radical.formOf}, which the deck does not teach`);
   }
   const svg = await fetchSvg(radical.fetchAs ?? radical.shape);
-  const strokes = strokePaths(svg, radical.shape);
+  const { strokes, types } = strokePaths(svg, radical.shape);
   return {
     shape: radical.shape,
     name: radical.name,
     ...(radical.formOf ? { formOf: radical.formOf } : {}),
     ...(radical.alsoKanji ? { alsoKanji: true } : {}),
     strokes,
+    types,
     numbers: strokeNumbers(svg, radical.shape, strokes.length),
   };
 }

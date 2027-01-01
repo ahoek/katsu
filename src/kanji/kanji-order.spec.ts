@@ -7,7 +7,7 @@ function character(
   jlpt: number | null,
   freq: number | null,
 ): KanjiCharacter {
-  return { kanji, grade, jlpt, freq, meaning: { en: kanji }, on: '', kun: '', components: [], strokes: ['M0,0'], numbers: [{ x: 0, y: 0 }] };
+  return { kanji, grade, jlpt, freq, meaning: { en: kanji }, on: '', kun: '', components: [], strokes: ['M0,0'], types: [], numbers: [{ x: 0, y: 0 }] };
 }
 
 // A slice of the real deck: lesson order interleaves the grades, and 分 is

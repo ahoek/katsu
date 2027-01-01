@@ -68,6 +68,8 @@ export interface KanjiCharacter {
   parts?: KanjiPart[];
   /** SVG paths, one per stroke, drawn in a 109x109 square. */
   strokes: string[];
+  /** KanjiVG's type per stroke (㇐, ㇚, ㇏), which is how a brush ends it. */
+  types: string[];
   /** Where to print each stroke's number, one per stroke, from KanjiVG. */
   numbers: { x: number; y: number }[];
 }
@@ -87,6 +89,7 @@ export interface KanjiRadical {
   /** A dictionary kanji in its own right, outside this deck (斤, 又). */
   alsoKanji?: boolean;
   strokes: string[];
+  types: string[];
   numbers: { x: number; y: number }[];
 }
 
